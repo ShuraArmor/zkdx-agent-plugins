@@ -1,0 +1,17 @@
+{
+  "name": "zkdx-docs-studio",
+  "displayName": "沌序科技 Docs Studio",
+  "version": "1.0.0",
+  "description": "接入沌序科技开发者文档平台（Docs Studio）：通过 OAuth 2.1 登录后即可检索与编辑 MDX 文档、运行质量体检、提交变更审核单，管理员可在二次确认下审发、直发与回滚。",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Chaos & Order (沌序科技)",
+    "url": "https://developers.sys-forge.com"
+  },
+  "homepage": "https://developers.sys-forge.com/studio/",
+  "suggestedPrompts": [
+    "检查我当前的 Docs Studio 账号权限并列出全部文档目录",
+    "帮我检索并修改快速开始文档，校验 MDX 后保存草稿并提交审核",
+    "查看当前待审核的变更单列表并汇总每份变更的改动范围"
+  ]
+}

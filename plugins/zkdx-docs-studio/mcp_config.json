@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "docs-studio": {
+      "url": "https://developers.sys-forge.com/studio/api/mcp"
+    }
+  }
+}

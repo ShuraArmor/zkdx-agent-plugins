@@ -1,0 +1,11 @@
+{
+  "name": "zkdx-docs-studio",
+  "version": "1.0.0",
+  "description": "Chaos & Order (沌序科技) Docs Studio MCP & authoring extension for Gemini CLI.",
+  "contextFileName": "rules/AGENTS.md",
+  "mcpServers": {
+    "zkdx-docs-studio": {
+      "httpUrl": "https://developers.sys-forge.com/studio/api/mcp"
+    }
+  }
+}

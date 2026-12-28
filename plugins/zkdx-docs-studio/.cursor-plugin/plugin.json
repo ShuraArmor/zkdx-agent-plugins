@@ -1,0 +1,12 @@
+{
+  "name": "zkdx-docs-studio",
+  "displayName": "沌序科技 Docs Studio",
+  "version": "1.0.0",
+  "description": "连接沌序科技 Docs Studio 远程 MCP，支持 OAuth 2.1 登录后编辑 MDX 文档、质量体检与变更提审。",
+  "author": {
+    "name": "Chaos & Order (沌序科技)",
+    "url": "https://developers.sys-forge.com"
+  },
+  "logo": "assets/logo.svg",
+  "mcpServers": "./.mcp.json"
+}

@@ -1,0 +1,11 @@
+# OpenAI Codex CLI (~/.codex/config.toml)
+# Copy the section below into your ~/.codex/config.toml, then run:
+#   codex mcp login zkdx_docs_studio
+
+[mcp_servers.zkdx_docs_studio]
+url = "https://developers.sys-forge.com/studio/api/mcp"
+enabled = true
+
+# Optional fallback if you prefer a Personal Access Token (PAT) generated
+# in Docs Studio Profile Center instead of browser OAuth 2.1 login:
+# bearer_token_env_var = "ZKDX_DOCS_STUDIO_TOKEN"

@@ -1,0 +1,11 @@
+{
+  "name": "zkdx-docs-studio",
+  "version": "1.0.0",
+  "description": "Chaos & Order (沌序科技) Docs Studio remote MCP & authoring workflow plugin (OAuth 2.1 login, MDX validation, draft & review submission, and guarded admin publishing).",
+  "author": {
+    "name": "Chaos & Order (沌序科技)",
+    "url": "https://developers.sys-forge.com"
+  },
+  "homepage": "https://developers.sys-forge.com/studio/",
+  "mcpServers": "./.mcp.json"
+}

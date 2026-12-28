@@ -1,0 +1,367 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+const PLUGINS_ROOT = path.join(REPO_ROOT, 'plugins');
+
+// Strict allowlist from Antigravity plugin specification (unknown top-level keys are silently dropped).
+const ANTIGRAVITY_ALLOWED_FIELDS = new Set([
+  'name',
+  'displayName',
+  'version',
+  'description',
+  'logo',
+  'author',
+  'homepage',
+  'repository',
+  'suggestedPrompts',
+  'disabled',
+]);
+
+const VALID_LOGO_EXTS = new Set(['.png', '.svg', '.jpg', '.jpeg', '.webp']);
+const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SECRET_LEAK_PATTERNS = [
+  /zkdx_pat_[A-Za-z0-9_-]{8,}/,
+  /sk-[A-Za-z0-9]{20,}/,
+  /Authorization:\s*Bearer\s+[A-Za-z0-9._-]{16,}/i,
+];
+
+const errors = [];
+const warnings = [];
+
+function fail(scope, msg) {
+  errors.push(`[${scope}] ${msg}`);
+}
+
+function warn(scope, msg) {
+  warnings.push(`[${scope}] ${msg}`);
+}
+
+function readJsonStrict(filePath, scope) {
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (err) {
+    fail(scope, `Missing file: ${path.relative(REPO_ROOT, filePath)}`);
+    return null;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    fail(scope, `Invalid JSON in ${path.relative(REPO_ROOT, filePath)}: ${err.message}`);
+    return null;
+  }
+}
+
+function isValidHttpUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  try {
+    const u = new URL(url);
+    if (u.protocol === 'https:') return true;
+    if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function parseFrontmatter(markdown) {
+  const normalized = markdown.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) return null;
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) return null;
+  const yamlBlock = normalized.slice(4, endIdx);
+  const fields = {};
+  let currentKey = null;
+  for (const line of yamlBlock.split('\n')) {
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (kv) {
+      currentKey = kv[1];
+      fields[currentKey] = kv[2].trim();
+    } else if (currentKey && /^\s+/.test(line)) {
+      fields[currentKey] = `${fields[currentKey]} ${line.trim()}`.trim();
+    }
+  }
+  return fields;
+}
+
+function walkFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full));
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverUrl', 'httpUrl']) {
+  if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
+    fail(scope, `${fileRel}: missing server map object`);
+    return;
+  }
+  const names = Object.keys(mapObj);
+  if (names.length === 0) {
+    fail(scope, `${fileRel}: server map is empty`);
+    return;
+  }
+  for (const serverName of names) {
+    const cfg = mapObj[serverName];
+    if (!cfg || typeof cfg !== 'object') {
+      fail(scope, `${fileRel}: server "${serverName}" must be an object`);
+      continue;
+    }
+    const foundUrlKey = urlKeys.find((k) => typeof cfg[k] === 'string');
+    const hasStdio = typeof cfg.command === 'string' && cfg.command.trim().length > 0;
+    if (!foundUrlKey && !hasStdio) {
+      fail(scope, `${fileRel}: server "${serverName}" must declare one of [${urlKeys.join(', ')}] or stdio "command"`);
+    }
+    if (foundUrlKey && !isValidHttpUrl(cfg[foundUrlKey])) {
+      fail(scope, `${fileRel}: server "${serverName}" has invalid URL (${foundUrlKey}=${cfg[foundUrlKey]})`);
+    }
+  }
+}
+
+function validatePlugin(pluginDirName) {
+  const pluginDir = path.join(PLUGINS_ROOT, pluginDirName);
+  const scope = pluginDirName;
+
+  if (!KEBAB_CASE_RE.test(pluginDirName)) {
+    fail(scope, `Plugin directory name "${pluginDirName}" must be lowercase kebab-case`);
+  }
+
+  // 1. Antigravity plugin.json
+  const manifestPath = path.join(pluginDir, 'plugin.json');
+  const manifest = readJsonStrict(manifestPath, scope);
+  if (manifest) {
+    for (const key of Object.keys(manifest)) {
+      if (!ANTIGRAVITY_ALLOWED_FIELDS.has(key)) {
+        fail(scope, `plugin.json contains unsupported top-level key "${key}" (Antigravity silently drops unknown keys)`);
+      }
+    }
+    if (typeof manifest.name !== 'string' || !KEBAB_CASE_RE.test(manifest.name)) {
+      fail(scope, `plugin.json "name" must be lowercase kebab-case`);
+    } else if (manifest.name !== pluginDirName) {
+      warn(scope, `plugin.json "name" (${manifest.name}) differs from directory name (${pluginDirName})`);
+    }
+    if (typeof manifest.description !== 'string' || manifest.description.trim().length < 10) {
+      fail(scope, `plugin.json "description" must be a clear non-empty description`);
+    }
+    if (manifest.logo !== undefined) {
+      if (typeof manifest.logo !== 'string' || path.isAbsolute(manifest.logo) || /^https?:\/\//i.test(manifest.logo)) {
+        fail(scope, `plugin.json "logo" must be a relative local file path (got "${manifest.logo}")`);
+      } else {
+        const ext = path.extname(manifest.logo).toLowerCase();
+        if (!VALID_LOGO_EXTS.has(ext)) {
+          fail(scope, `plugin.json "logo" extension "${ext}" not allowed`);
+        }
+        const logoAbs = path.join(pluginDir, manifest.logo);
+        if (!fs.existsSync(logoAbs)) {
+          fail(scope, `plugin.json "logo" target missing on disk: ${manifest.logo}`);
+        }
+      }
+    }
+    if (manifest.homepage !== undefined && !isValidHttpUrl(manifest.homepage)) {
+      fail(scope, `plugin.json "homepage" must be an https:// URL`);
+    }
+    if (manifest.author && typeof manifest.author === 'object' && manifest.author.url !== undefined) {
+      if (!isValidHttpUrl(manifest.author.url)) {
+        fail(scope, `plugin.json "author.url" must be an https:// URL`);
+      }
+    }
+    if (manifest.suggestedPrompts !== undefined) {
+      if (!Array.isArray(manifest.suggestedPrompts)) {
+        fail(scope, `plugin.json "suggestedPrompts" must be an array`);
+      } else {
+        if (manifest.suggestedPrompts.length > 3) {
+          fail(scope, `plugin.json "suggestedPrompts" has ${manifest.suggestedPrompts.length} items (Antigravity caps at 3)`);
+        }
+        for (const p of manifest.suggestedPrompts) {
+          if (typeof p !== 'string' || !p.trim()) {
+            fail(scope, `plugin.json "suggestedPrompts" contains an empty entry`);
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Antigravity mcp_config.json
+  const mcpConfigPath = path.join(pluginDir, 'mcp_config.json');
+  if (fs.existsSync(mcpConfigPath)) {
+    const mcpCfg = readJsonStrict(mcpConfigPath, scope);
+    if (mcpCfg) {
+      validateMcpServerMap(mcpCfg.mcpServers, 'mcp_config.json', scope, ['url', 'serverUrl']);
+    }
+  }
+
+  // 3. Claude Code / Cursor shared .mcp.json
+  const dotMcpPath = path.join(pluginDir, '.mcp.json');
+  if (fs.existsSync(dotMcpPath)) {
+    const dotMcp = readJsonStrict(dotMcpPath, scope);
+    if (dotMcp) {
+      validateMcpServerMap(dotMcp.mcpServers, '.mcp.json', scope, ['url']);
+    }
+  }
+
+  // 4. Claude Code manifest (.claude-plugin/plugin.json)
+  const claudeManifestPath = path.join(pluginDir, '.claude-plugin', 'plugin.json');
+  if (fs.existsSync(claudeManifestPath)) {
+    const claudeCfg = readJsonStrict(claudeManifestPath, scope);
+    if (claudeCfg && (!claudeCfg.name || !claudeCfg.description)) {
+      fail(scope, `.claude-plugin/plugin.json must define "name" and "description"`);
+    }
+  }
+
+  // 5. Cursor manifest (.cursor-plugin/plugin.json)
+  const cursorManifestPath = path.join(pluginDir, '.cursor-plugin', 'plugin.json');
+  if (fs.existsSync(cursorManifestPath)) {
+    const cursorCfg = readJsonStrict(cursorManifestPath, scope);
+    if (cursorCfg && (!cursorCfg.name || !cursorCfg.description)) {
+      fail(scope, `.cursor-plugin/plugin.json must define "name" and "description"`);
+    }
+  }
+
+  // 6. Gemini CLI manifest (gemini-extension.json)
+  const geminiPath = path.join(pluginDir, 'gemini-extension.json');
+  if (fs.existsSync(geminiPath)) {
+    const geminiCfg = readJsonStrict(geminiPath, scope);
+    if (geminiCfg) {
+      if (!geminiCfg.name || !geminiCfg.version) {
+        fail(scope, `gemini-extension.json must define "name" and "version"`);
+      }
+      if (geminiCfg.contextFileName) {
+        const ctxAbs = path.join(pluginDir, geminiCfg.contextFileName);
+        if (!fs.existsSync(ctxAbs)) {
+          fail(scope, `gemini-extension.json contextFileName missing: ${geminiCfg.contextFileName}`);
+        }
+      }
+      if (geminiCfg.mcpServers) {
+        validateMcpServerMap(geminiCfg.mcpServers, 'gemini-extension.json', scope, ['httpUrl', 'url']);
+      }
+    }
+  }
+
+  // 7. Client snippets (Cursor, VS Code, Codex)
+  const cursorSnippetPath = path.join(pluginDir, 'clients', 'cursor-mcp.json');
+  if (fs.existsSync(cursorSnippetPath)) {
+    const c = readJsonStrict(cursorSnippetPath, scope);
+    if (c) validateMcpServerMap(c.mcpServers, 'clients/cursor-mcp.json', scope, ['url']);
+  }
+
+  const vscodeSnippetPath = path.join(pluginDir, 'clients', 'vscode-mcp.json');
+  if (fs.existsSync(vscodeSnippetPath)) {
+    const v = readJsonStrict(vscodeSnippetPath, scope);
+    if (v) validateMcpServerMap(v.servers, 'clients/vscode-mcp.json', scope, ['url']);
+  }
+
+  const codexSnippetPath = path.join(pluginDir, 'clients', 'codex-config.toml');
+  if (fs.existsSync(codexSnippetPath)) {
+    const toml = fs.readFileSync(codexSnippetPath, 'utf8');
+    if (!/\[mcp_servers\.[A-Za-z0-9_-]+\]/.test(toml) || !/url\s*=\s*"https:\/\//.test(toml)) {
+      fail(scope, `clients/codex-config.toml must define [mcp_servers.<id>] with an https:// url`);
+    }
+  }
+
+  // 8. Antigravity rules/AGENTS.md (MUST NOT contain YAML frontmatter)
+  const rulesPath = path.join(pluginDir, 'rules', 'AGENTS.md');
+  if (fs.existsSync(rulesPath)) {
+    const rulesText = fs.readFileSync(rulesPath, 'utf8').replace(/\r\n/g, '\n');
+    if (!rulesText.trim()) {
+      fail(scope, `rules/AGENTS.md cannot be empty`);
+    }
+    if (rulesText.trimStart().startsWith('---\n')) {
+      fail(scope, `rules/AGENTS.md must be plain markdown with NO YAML frontmatter`);
+    }
+  }
+
+  // 9. Cursor .cursor/rules/*.mdc (MUST contain YAML frontmatter with description)
+  const cursorRulesDir = path.join(pluginDir, '.cursor', 'rules');
+  if (fs.existsSync(cursorRulesDir)) {
+    for (const file of fs.readdirSync(cursorRulesDir)) {
+      if (!file.endsWith('.mdc')) continue;
+      const mdcText = fs.readFileSync(path.join(cursorRulesDir, file), 'utf8');
+      const fm = parseFrontmatter(mdcText);
+      if (!fm || !fm.description) {
+        fail(scope, `.cursor/rules/${file} must include YAML frontmatter with "description"`);
+      }
+    }
+  }
+
+  // 10. Skills (skills/<skill>/SKILL.md)
+  const skillsDir = path.join(pluginDir, 'skills');
+  if (fs.existsSync(skillsDir)) {
+    for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const skillFile = path.join(skillsDir, entry.name, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) {
+        fail(scope, `skills/${entry.name}/ is missing SKILL.md`);
+        continue;
+      }
+      const fm = parseFrontmatter(fs.readFileSync(skillFile, 'utf8'));
+      if (!fm) {
+        fail(scope, `skills/${entry.name}/SKILL.md is missing valid YAML frontmatter`);
+        continue;
+      }
+      if (fm.name !== entry.name) {
+        fail(scope, `skills/${entry.name}/SKILL.md frontmatter name "${fm.name}" does not match folder "${entry.name}"`);
+      }
+      if (!fm.description || fm.description === '>-' || fm.description.length < 15) {
+        fail(scope, `skills/${entry.name}/SKILL.md frontmatter description is missing or too short`);
+      }
+    }
+  }
+
+  // 11. Secret hygiene scan across all files in plugin
+  for (const absFile of walkFiles(pluginDir)) {
+    const ext = path.extname(absFile).toLowerCase();
+    if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
+    const text = fs.readFileSync(absFile, 'utf8');
+    for (const pattern of SECRET_LEAK_PATTERNS) {
+      if (pattern.test(text)) {
+        fail(scope, `Potential secret literal detected in ${path.relative(REPO_ROOT, absFile)}`);
+      }
+    }
+  }
+}
+
+function main() {
+  if (!fs.existsSync(PLUGINS_ROOT)) {
+    console.error(`Plugins directory not found: ${PLUGINS_ROOT}`);
+    process.exit(1);
+  }
+  const pluginDirs = fs
+    .readdirSync(PLUGINS_ROOT, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+  if (pluginDirs.length === 0) {
+    console.error('No plugin directories found under plugins/');
+    process.exit(1);
+  }
+
+  for (const dir of pluginDirs) {
+    validatePlugin(dir);
+  }
+
+  if (warnings.length > 0) {
+    console.log('\nWarnings:');
+    for (const w of warnings) console.log(`  - ${w}`);
+  }
+
+  if (errors.length > 0) {
+    console.error(`\nValidation FAILED (${errors.length} error(s)):`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+
+  console.log(`Validation PASSED: ${pluginDirs.length} plugin(s) checked (${pluginDirs.join(', ')}).`);
+}
+
+main();

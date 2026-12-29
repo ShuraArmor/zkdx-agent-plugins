@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "zkdx-docs-studio",
   "displayName": "沌序科技 Docs Studio (Beta)",
-  "version": "2.0.0-beta.1",
-  "description": "[Beta] 接入沌序科技 Docs Studio：经 OpenID 认证 OAuth 2.1 登录后编辑三层目录 MDX 文档、体检提审，管理员支持单次令牌二段确认直发与 1 秒回滚。",
+  "version": "2.0.0-beta.2",
+  "description": "[Beta] 接入沌序科技 Docs Studio（22 个 MCP 工具）：OIDC 登录后支持三层目录/分组全量管理、一步建栏建页、MDX 体检、历史回溯、媒体/反馈/审计及单次令牌二段确认发布。",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Chaos & Order (沌序科技)",
@@ -22,7 +22,7 @@
   ],
   "suggestedPrompts": [
     "检查我当前的 Docs Studio 账号权限、线上版本，并列出三层文档栏目与分组目录",
-    "帮我检索并修改快速开始文档，完成 MDX 安全预检后防冲突保存草稿并提交审核",
-    "运行全站文档质量体检，并汇总当前待审核变更单的改动范围"
+    "新建一个顶层栏目和次级目录分组并创建新文档，跑完 MDX 校验后存草稿或按二段确认发布",
+    "运行全站文档质量体检，并汇总待审核变更单与未处理读者反馈"
   ]
 }

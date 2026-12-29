@@ -1,11 +1,21 @@
 {
   "name": "zkdx-docs-studio",
-  "version": "2.0.0-beta.3",
-  "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP & authoring plugin (22 tools: OIDC OAuth 2.1, full 3-layer section/group/page CRUD, one-step newSection/newGroupTitle creation, MDX validation, history/media/feedback/audit, and confirmationToken-guarded publishing).",
+  "version": "2.0.0-beta.4",
+  "description": "[Beta] 接入沌序科技 Docs Studio（22 个 MCP 工具）：OIDC 登录后支持三层目录管理、一步建栏建页、全套 10 类 MDX 原语严格风格锁体检及单次令牌二段确认发布。",
   "author": {
     "name": "Chaos & Order (沌序科技)",
     "url": "https://developers.sys-forge.com"
   },
   "homepage": "https://developers.sys-forge.com/studio/",
+  "license": "MIT",
+  "keywords": [
+    "zkdx",
+    "swarmbrain",
+    "docs",
+    "mdx",
+    "mcp",
+    "oauth",
+    "beta"
+  ],
   "mcpServers": "./.mcp.json"
 }

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "zkdx-agent-plugins",
+  "owner": {
+    "name": "Chaos & Order (沌序科技)",
+    "url": "https://developers.sys-forge.com"
+  },
+  "metadata": {
+    "description": "沌序科技官方 AI 智能体插件集市（提供 Docs Studio 远程 OIDC MCP、三层目录 MDX 写作规范与高危防篡改护栏）",
+    "version": "2.0.0-beta.4"
+  },
+  "plugins": [
+    {
+      "name": "zkdx-docs-studio",
+      "source": "./plugins/zkdx-docs-studio",
+      "description": "[Beta] 接入沌序科技 Docs Studio（22 个 MCP 工具）：OIDC 登录后支持三层目录管理、一步建栏建页、全套 10 类 MDX 原语严格风格锁体检及单次令牌二段确认发布。",
+      "version": "2.0.0-beta.4",
+      "author": {
+        "name": "Chaos & Order (沌序科技)",
+        "url": "https://developers.sys-forge.com"
+      },
+      "homepage": "https://developers.sys-forge.com/studio/",
+      "license": "MIT",
+      "category": "documentation",
+      "keywords": [
+        "zkdx",
+        "swarmbrain",
+        "docs",
+        "mdx",
+        "mcp",
+        "oauth",
+        "beta"
+      ],
+      "strict": true
+    }
+  ]
+}

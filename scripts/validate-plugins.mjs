@@ -258,7 +258,64 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 5. Cursor manifest (.cursor-plugin/plugin.json)
+  // 5. OpenAI Codex native plugin manifest (.codex-plugin/plugin.json)
+  const codexManifestPath = path.join(pluginDir, '.codex-plugin', 'plugin.json');
+  if (fs.existsSync(codexManifestPath)) {
+    const codexCfg = readJsonStrict(codexManifestPath, scope);
+    if (codexCfg) {
+      if (typeof codexCfg.name !== 'string' || codexCfg.name !== pluginDirName) {
+        fail(scope, `.codex-plugin/plugin.json "name" must match folder "${pluginDirName}"`);
+      }
+      if (!codexCfg.description || typeof codexCfg.description !== 'string') {
+        fail(scope, `.codex-plugin/plugin.json must define "description"`);
+      }
+      if (codexCfg.version) {
+        manifestVersions.push({ file: '.codex-plugin/plugin.json', version: codexCfg.version });
+      }
+      for (const pathKey of ['skills', 'mcpServers', 'hooks', 'apps']) {
+        if (codexCfg[pathKey] !== undefined) {
+          if (typeof codexCfg[pathKey] !== 'string' || !codexCfg[pathKey].startsWith('./')) {
+            fail(scope, `.codex-plugin/plugin.json "${pathKey}" must be a "./"-prefixed relative path`);
+          } else {
+            const targetAbs = path.resolve(pluginDir, codexCfg[pathKey]);
+            if (!fs.existsSync(targetAbs)) {
+              fail(scope, `.codex-plugin/plugin.json "${pathKey}" target missing: ${codexCfg[pathKey]}`);
+            }
+          }
+        }
+      }
+      if (!codexCfg.interface || typeof codexCfg.interface !== 'object') {
+        fail(scope, `.codex-plugin/plugin.json must include an "interface" presentation object`);
+      } else {
+        const ui = codexCfg.interface;
+        if (!ui.displayName || !ui.shortDescription) {
+          fail(scope, `.codex-plugin/plugin.json interface requires "displayName" and "shortDescription"`);
+        }
+        for (const assetKey of ['logo', 'logoDark', 'composerIcon']) {
+          if (ui[assetKey] !== undefined) {
+            if (typeof ui[assetKey] !== 'string' || !ui[assetKey].startsWith('./')) {
+              fail(scope, `.codex-plugin/plugin.json interface.${assetKey} must start with "./"`);
+            } else if (!fs.existsSync(path.resolve(pluginDir, ui[assetKey]))) {
+              fail(scope, `.codex-plugin/plugin.json interface.${assetKey} target missing: ${ui[assetKey]}`);
+            }
+          }
+        }
+        if (ui.defaultPrompt !== undefined) {
+          if (!Array.isArray(ui.defaultPrompt) || ui.defaultPrompt.length > 3) {
+            fail(scope, `.codex-plugin/plugin.json interface.defaultPrompt must be an array of at most 3 prompts`);
+          } else {
+            for (const p of ui.defaultPrompt) {
+              if (typeof p !== 'string' || !p.trim() || p.length > 128) {
+                fail(scope, `.codex-plugin/plugin.json interface.defaultPrompt entries must be 1..128 chars`);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 5b. Cursor manifest (.cursor-plugin/plugin.json)
   const cursorManifestPath = path.join(pluginDir, '.cursor-plugin', 'plugin.json');
   if (fs.existsSync(cursorManifestPath)) {
     const cursorCfg = readJsonStrict(cursorManifestPath, scope);
@@ -383,6 +440,13 @@ function validatePlugin(pluginDirName) {
       if (rulesRequiresConfirmationToken && !skillText.includes('confirmationToken')) {
         fail(scope, `skills/${entry.name}/SKILL.md is out of sync with rules/AGENTS.md (missing confirmationToken workflow)`);
       }
+      const openaiYamlPath = path.join(skillsDir, entry.name, 'agents', 'openai.yaml');
+      if (fs.existsSync(openaiYamlPath)) {
+        const yamlText = fs.readFileSync(openaiYamlPath, 'utf8');
+        if (!/display_name\s*:/.test(yamlText) || !/short_description\s*:/.test(yamlText)) {
+          fail(scope, `skills/${entry.name}/agents/openai.yaml must define display_name and short_description`);
+        }
+      }
     }
   }
 
@@ -394,6 +458,89 @@ function validatePlugin(pluginDirName) {
     for (const pattern of SECRET_LEAK_PATTERNS) {
       if (pattern.test(text)) {
         fail(scope, `Potential secret literal detected in ${path.relative(REPO_ROOT, absFile)}`);
+      }
+    }
+  }
+}
+
+function validateMarketplaces(pluginDirs) {
+  const pluginSet = new Set(pluginDirs);
+
+  // A. Claude Code Marketplace (.claude-plugin/marketplace.json)
+  const claudeMarketPath = path.join(REPO_ROOT, '.claude-plugin', 'marketplace.json');
+  if (fs.existsSync(claudeMarketPath)) {
+    const scope = 'claude-marketplace';
+    const m = readJsonStrict(claudeMarketPath, scope);
+    if (m) {
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) {
+        fail(scope, `marketplace.json "name" must be lowercase kebab-case`);
+      }
+      if (!m.owner || typeof m.owner.name !== 'string' || !m.owner.name.trim()) {
+        fail(scope, `marketplace.json must define "owner.name"`);
+      }
+      if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
+        fail(scope, `marketplace.json "plugins" must be a non-empty array`);
+      } else {
+        for (const entry of m.plugins) {
+          if (!entry.name || !pluginSet.has(entry.name)) {
+            fail(scope, `marketplace plugin "${entry.name}" does not match any plugins/<dir>`);
+            continue;
+          }
+          if (typeof entry.source === 'string') {
+            const srcAbs = path.resolve(REPO_ROOT, entry.source);
+            if (!fs.existsSync(srcAbs)) {
+              fail(scope, `marketplace plugin "${entry.name}" source missing: ${entry.source}`);
+            }
+          }
+          const pluginManifest = readJsonStrict(
+            path.join(PLUGINS_ROOT, entry.name, '.claude-plugin', 'plugin.json'),
+            scope
+          );
+          if (pluginManifest && entry.version && pluginManifest.version && entry.version !== pluginManifest.version) {
+            fail(
+              scope,
+              `marketplace version "${entry.version}" for "${entry.name}" differs from .claude-plugin/plugin.json "${pluginManifest.version}"`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // B. OpenAI Codex Marketplace (.agents/plugins/marketplace.json)
+  const codexMarketPath = path.join(REPO_ROOT, '.agents', 'plugins', 'marketplace.json');
+  if (fs.existsSync(codexMarketPath)) {
+    const scope = 'codex-marketplace';
+    const m = readJsonStrict(codexMarketPath, scope);
+    if (m) {
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) {
+        fail(scope, `.agents/plugins/marketplace.json "name" must be lowercase kebab-case`);
+      }
+      if (!m.interface || typeof m.interface.displayName !== 'string' || !m.interface.displayName.trim()) {
+        fail(scope, `.agents/plugins/marketplace.json must define "interface.displayName"`);
+      }
+      if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
+        fail(scope, `.agents/plugins/marketplace.json "plugins" must be a non-empty array`);
+      } else {
+        const validInstall = new Set(['NOT_AVAILABLE', 'AVAILABLE', 'INSTALLED_BY_DEFAULT']);
+        const validAuth = new Set(['ON_INSTALL', 'ON_USE']);
+        for (const entry of m.plugins) {
+          if (!entry.name || !pluginSet.has(entry.name)) {
+            fail(scope, `Codex marketplace plugin "${entry.name}" does not match any plugins/<dir>`);
+            continue;
+          }
+          if (!entry.source || entry.source.source !== 'local' || typeof entry.source.path !== 'string' || !entry.source.path.startsWith('./')) {
+            fail(scope, `Codex marketplace plugin "${entry.name}" must use { source: "local", path: "./plugins/..." }`);
+          } else if (!fs.existsSync(path.resolve(REPO_ROOT, entry.source.path))) {
+            fail(scope, `Codex marketplace plugin "${entry.name}" path missing: ${entry.source.path}`);
+          }
+          if (!entry.policy || !validInstall.has(entry.policy.installation) || !validAuth.has(entry.policy.authentication)) {
+            fail(scope, `Codex marketplace plugin "${entry.name}" has invalid policy.installation or policy.authentication`);
+          }
+          if (!entry.category || typeof entry.category !== 'string') {
+            fail(scope, `Codex marketplace plugin "${entry.name}" must specify "category"`);
+          }
+        }
       }
     }
   }
@@ -417,6 +564,7 @@ function main() {
   for (const dir of pluginDirs) {
     validatePlugin(dir);
   }
+  validateMarketplaces(pluginDirs);
 
   if (warnings.length > 0) {
     console.log('\nWarnings:');

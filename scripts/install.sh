@@ -108,10 +108,24 @@ case "${TARGET}" in
     ;;
 
   codex)
+    MARKETPLACE="zkdx-agent-plugins"
+    SELECTOR="${PLUGIN}@${MARKETPLACE}"
+    if command -v codex >/dev/null 2>&1; then
+      if [[ "${UNINSTALL}" == "1" ]]; then
+        codex plugin remove "${SELECTOR}"
+        echo "[codex] Removed native plugin '${SELECTOR}'"
+        exit 0
+      fi
+      codex plugin marketplace add "${REPO_ROOT}" || true
+      codex plugin add "${SELECTOR}"
+      echo "[codex] Installed native plugin '${SELECTOR}'"
+      echo "  Next: Run 'codex plugin list --marketplace ${MARKETPLACE}' and complete OAuth 2.1 login on first use."
+      exit 0
+    fi
     CODEX_CFG="${HOME}/.codex/config.toml"
     HEADER="[mcp_servers.zkdx_docs_studio]"
     if [[ "${UNINSTALL}" == "1" ]]; then
-      echo "[codex] Please remove the ${HEADER} block from ${CODEX_CFG}"
+      echo "[codex] 'codex' CLI not found; remove ${HEADER} manually from ${CODEX_CFG}"
       exit 0
     fi
     mkdir -p "${HOME}/.codex"
@@ -123,17 +137,32 @@ case "${TARGET}" in
 # Added by zkdx-agent-plugins (zkdx-docs-studio)
 [mcp_servers.zkdx_docs_studio]
 url = "https://developers.sys-forge.com/studio/api/mcp"
+oauth_resource = "https://developers.sys-forge.com/studio/api/mcp"
 enabled = true
 EOF
       echo "[codex] Appended ${HEADER} to ${CODEX_CFG}"
     fi
-    echo "  Next: Run 'codex mcp login zkdx_docs_studio'"
+    echo "  Next: Run 'codex plugin marketplace add \"${REPO_ROOT}\"' && 'codex plugin add ${SELECTOR}'"
     ;;
 
   claude)
-    echo "[claude] Plugin directory: ${PLUGIN_SRC}"
-    echo "  Session load: claude --plugin-dir \"${PLUGIN_SRC}\""
-    echo "  MCP only:     claude mcp add --transport http zkdx-docs-studio https://developers.sys-forge.com/studio/api/mcp"
+    MARKETPLACE="zkdx-agent-plugins"
+    SELECTOR="${PLUGIN}@${MARKETPLACE}"
+    if command -v claude >/dev/null 2>&1; then
+      if [[ "${UNINSTALL}" == "1" ]]; then
+        claude plugin uninstall "${SELECTOR}"
+        echo "[claude] Uninstalled '${SELECTOR}'"
+        exit 0
+      fi
+      claude plugin marketplace add "${REPO_ROOT}" || claude plugin marketplace update "${MARKETPLACE}"
+      claude plugin install "${SELECTOR}"
+      echo "[claude] Installed '${SELECTOR}'"
+      echo "  Next: Launch 'claude' -> run '/mcp' to authorize via OAuth 2.1, then invoke '/${PLUGIN}:docs-studio-authoring'."
+      exit 0
+    fi
+    echo "[claude] Plugin marketplace ready at: ${REPO_ROOT}"
+    echo "  Install:      claude plugin install ${PLUGIN} --marketplace \"${REPO_ROOT}\""
+    echo "  Dev session:  claude --plugin-dir \"${PLUGIN_SRC}\""
     ;;
 
   gemini)

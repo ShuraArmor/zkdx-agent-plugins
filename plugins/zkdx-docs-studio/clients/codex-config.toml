@@ -1,10 +1,14 @@
-# OpenAI Codex CLI (~/.codex/config.toml)
-# Copy the section below into your ~/.codex/config.toml, then run:
+# OpenAI Codex — 方式 1（推荐：原生 Codex 插件与集市安装，自动包含 Skill + Remote OAuth MCP + 图标）
+#   codex plugin marketplace add <本地或远端 zkdx-agent-plugins 路径>
+#   codex plugin add zkdx-docs-studio@zkdx-agent-plugins
+#
+# OpenAI Codex — 方式 2（仅独立配置 Remote MCP，追加到 ~/.codex/config.toml 后执行登录）:
 #   codex mcp login zkdx_docs_studio
 # Docs Studio uses OpenID-certified oidc-provider (/studio/oidc) for OAuth 2.1 + PKCE S256.
 
 [mcp_servers.zkdx_docs_studio]
 url = "https://developers.sys-forge.com/studio/api/mcp"
+oauth_resource = "https://developers.sys-forge.com/studio/api/mcp"
 enabled = true
 
 # Optional fallback if you prefer a Personal Access Token (PAT, prefix zkdx_pat_*)

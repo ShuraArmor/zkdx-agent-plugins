@@ -1,0 +1,20 @@
+{
+  "name": "zkdx-agent-plugins",
+  "interface": {
+    "displayName": "沌序科技官方插件集市 (Chaos & Order)"
+  },
+  "plugins": [
+    {
+      "name": "zkdx-docs-studio",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zkdx-docs-studio"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

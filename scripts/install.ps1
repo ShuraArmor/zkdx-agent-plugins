@@ -180,12 +180,39 @@ switch ($Target) {
   }
 
   'codex' {
+    $marketplaceName = 'zkdx-agent-plugins'
+    $pluginSelector = "${Plugin}@${marketplaceName}"
+    $codexCmd = Get-Command codex -ErrorAction SilentlyContinue
+
+    if ($codexCmd) {
+      if ($Uninstall) {
+        Write-Host "[codex] Uninstalling native plugin '${pluginSelector}'..." -ForegroundColor Yellow
+        & codex plugin remove $pluginSelector
+        if ($LASTEXITCODE -ne 0) { throw "codex plugin remove failed (exit $LASTEXITCODE)" }
+        Write-Host "[codex] Removed '$pluginSelector' cleanly." -ForegroundColor Yellow
+        break
+      }
+
+      Write-Host "[codex] Registering local marketplace '$marketplaceName' from: $RepoRoot" -ForegroundColor Cyan
+      & codex plugin marketplace add $RepoRoot
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "[codex] Marketplace '$marketplaceName' may already be registered; continuing with plugin add..." -ForegroundColor DarkYellow
+      }
+      Write-Host "[codex] Installing native plugin '${pluginSelector}'..." -ForegroundColor Cyan
+      & codex plugin add $pluginSelector
+      if ($LASTEXITCODE -ne 0) { throw "codex plugin add failed (exit $LASTEXITCODE)" }
+      Write-Host "[codex] Installed native plugin '${pluginSelector}' (includes SKILL.md + remote OIDC MCP + brand icon)." -ForegroundColor Green
+      Write-Host "  Next: Open Codex or run 'codex plugin list --marketplace $marketplaceName' and complete browser OAuth 2.1 login on first use."
+      break
+    }
+
+    # Fallback when codex CLI is not installed yet: append standalone MCP entry to ~/.codex/config.toml
     $codexDir = Join-Path $env:USERPROFILE '.codex'
     $codexCfg = Join-Path $codexDir 'config.toml'
     $sectionHeader = '[mcp_servers.zkdx_docs_studio]'
 
     if ($Uninstall) {
-      Write-Host "[codex] Please remove the $sectionHeader block manually from: $codexCfg" -ForegroundColor Yellow
+      Write-Host "[codex] 'codex' CLI not found; please remove $sectionHeader manually from: $codexCfg" -ForegroundColor Yellow
       break
     }
 
@@ -196,23 +223,49 @@ switch ($Target) {
     if ($existing -and $existing.Contains($sectionHeader)) {
       Write-Host "[codex] $sectionHeader already configured in: $codexCfg" -ForegroundColor Cyan
     } else {
-      $block = "`n# Added by zkdx-agent-plugins ($Plugin)`n[mcp_servers.zkdx_docs_studio]`nurl = `"https://developers.sys-forge.com/studio/api/mcp`"`nenabled = true`n"
+      $block = "`n# Added by zkdx-agent-plugins ($Plugin)`n[mcp_servers.zkdx_docs_studio]`nurl = `"https://developers.sys-forge.com/studio/api/mcp`"`noauth_resource = `"https://developers.sys-forge.com/studio/api/mcp`"`nenabled = true`n"
       [System.IO.File]::AppendAllText($codexCfg, $block, (New-Object System.Text.UTF8Encoding($false)))
       Write-Host "[codex] Appended $sectionHeader to: $codexCfg" -ForegroundColor Green
     }
-    Write-Host "  Next: Run 'codex mcp login zkdx_docs_studio' in your terminal."
+    Write-Host "  Next: Install Codex CLI and run 'codex plugin marketplace add `"$RepoRoot`"' && 'codex plugin add $pluginSelector'."
   }
 
   'claude' {
-    if ($Uninstall) {
-      Write-Host "[claude] Run: claude plugin uninstall $Plugin" -ForegroundColor Yellow
+    $marketplaceName = 'zkdx-agent-plugins'
+    $pluginSelector = "${Plugin}@${marketplaceName}"
+    $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+
+    if ($claudeCmd) {
+      if ($Uninstall) {
+        Write-Host "[claude] Uninstalling plugin '${pluginSelector}'..." -ForegroundColor Yellow
+        & claude plugin uninstall $pluginSelector
+        if ($LASTEXITCODE -ne 0) { throw "claude plugin uninstall failed (exit $LASTEXITCODE)" }
+        Write-Host "[claude] Uninstalled '$pluginSelector'." -ForegroundColor Yellow
+        break
+      }
+
+      Write-Host "[claude] Registering marketplace '$marketplaceName' from: $RepoRoot" -ForegroundColor Cyan
+      & claude plugin marketplace add $RepoRoot
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "[claude] Marketplace '$marketplaceName' may already exist; refreshing..." -ForegroundColor DarkYellow
+        & claude plugin marketplace update $marketplaceName
+      }
+      Write-Host "[claude] Installing plugin '${pluginSelector}'..." -ForegroundColor Cyan
+      & claude plugin install $pluginSelector
+      if ($LASTEXITCODE -ne 0) { throw "claude plugin install failed (exit $LASTEXITCODE)" }
+      Write-Host "[claude] Installed '${pluginSelector}' (includes SKILL.md + remote OIDC MCP)." -ForegroundColor Green
+      Write-Host "  Next: Launch 'claude' -> run '/mcp' to sign in via Docs Studio OAuth 2.1, then invoke '/${Plugin}:docs-studio-authoring'."
       break
     }
-    Write-Host "[claude] Claude Code plugin directory is ready at:" -ForegroundColor Green
-    Write-Host "  $PluginSrc"
-    Write-Host ""
-    Write-Host "  Option A (local session / dev): claude --plugin-dir `"$PluginSrc`""
-    Write-Host "  Option B (remote MCP only):     claude mcp add --transport http zkdx-docs-studio https://developers.sys-forge.com/studio/api/mcp"
+
+    if ($Uninstall) {
+      Write-Host "[claude] Run: claude plugin uninstall $pluginSelector" -ForegroundColor Yellow
+      break
+    }
+    Write-Host "[claude] Claude Code CLI not found in PATH. Plugin marketplace is ready at:" -ForegroundColor Yellow
+    Write-Host "  $RepoRoot"
+    Write-Host "  Install with: claude plugin install $Plugin --marketplace `"$RepoRoot`""
+    Write-Host "  Dev session:  claude --plugin-dir `"$PluginSrc`""
   }
 
   'gemini' {

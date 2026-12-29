@@ -1,7 +1,7 @@
 {
   "name": "zkdx-docs-studio",
   "displayName": "沌序科技 Docs Studio (Beta)",
-  "version": "2.0.0-beta.3",
+  "version": "2.0.0-beta.4",
   "description": "[Beta] 连接沌序科技 Docs Studio 远程 MCP（22 工具），支持 OIDC 登录、三层目录增删改排、一步建栏建页、全站体检、媒体/反馈/审计及 confirmationToken 二段确认发布。",
   "author": {
     "name": "Chaos & Order (沌序科技)",

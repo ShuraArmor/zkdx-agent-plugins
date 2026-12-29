@@ -43,14 +43,14 @@ Docs Studio v2.0 服务端对 5 项高危生产变更工具（`docs_publish_dire
 
 ## 3. 六大智能体平台清单对照表
 
-| 平台 | 插件 / 扩展清单 | MCP 配置文件与传输键 | 技能目录 | 规则文件 | 安装目录 / 命令 |
-| --- | --- | --- | --- | --- | --- |
-| **Antigravity** | `plugin.json` | `mcp_config.json`（`mcpServers.<id>.url`） | `skills/<name>/SKILL.md` | `rules/AGENTS.md`（**禁止 frontmatter**） | `~/.gemini/config/plugins/<dir>/` |
-| **Claude Code** | `.claude-plugin/plugin.json` | `.mcp.json`（`mcpServers.<id>.type="http", url`） | `skills/<name>/SKILL.md` | `rules/AGENTS.md` | `claude --plugin-dir <dir>` |
-| **Cursor** | `.cursor-plugin/plugin.json` | `.mcp.json` / `~/.cursor/mcp.json`（`mcpServers.<id>.url`） | `skills/<name>/SKILL.md` | `.cursor/rules/*.mdc`（含 MDC frontmatter） | 合并进 `.cursor/mcp.json` |
-| **Gemini CLI** | `gemini-extension.json` | 内联 `mcpServers.<id>.httpUrl` | `skills/<name>/SKILL.md` | `contextFileName: "rules/AGENTS.md"` | `gemini extensions link <dir>` |
-| **OpenAI Codex CLI** | 无独立插件包（TOML 配置） | `clients/codex-config.toml` → `~/.codex/config.toml` | 可选复用 `SKILL.md` | 可选复用 `AGENTS.md` | `codex mcp login <id>` |
-| **VS Code Copilot** | `.vscode/mcp.json` | `clients/vscode-mcp.json`（根键 `servers`，`type="http", url`） | Workspace instructions | Workspace instructions | 合并进 `.vscode/mcp.json` |
+| 平台 | 插件 / 扩展清单 | 集市目录（Marketplace） | MCP 配置文件与传输键 | 技能目录 | 规则文件 | 安装命令 / 目录 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Antigravity** | `plugin.json` | 官方 Marketplace / 本地目录 | `mcp_config.json`（`mcpServers.<id>.url`） | `skills/<name>/SKILL.md` | `rules/AGENTS.md`（**禁止 frontmatter**） | `~/.gemini/config/plugins/<dir>/` |
+| **Claude Code 2.1+** | `.claude-plugin/plugin.json` | 仓库根 `.claude-plugin/marketplace.json` | `.mcp.json`（`mcpServers.<id>.type="http", url`） | `skills/<name>/SKILL.md`（自动注册为 `/<plugin>:<skill>`） | `rules/AGENTS.md` | `claude plugin install <plugin> --marketplace <src>` |
+| **OpenAI Codex 0.157+** | `.codex-plugin/plugin.json`（含 `interface` 与 PNG 图标） | 仓库根 `.agents/plugins/marketplace.json` | `.mcp.json`（或独立 `clients/codex-config.toml` → `~/.codex/config.toml`） | `skills/<name>/SKILL.md` + `agents/openai.yaml` | `rules/AGENTS.md` | `codex plugin marketplace add <src>` && `codex plugin add <plugin>@<marketplace>` |
+| **Cursor** | `.cursor-plugin/plugin.json` | Cursor 插件目录 | `.mcp.json` / `~/.cursor/mcp.json`（`mcpServers.<id>.url`） | `skills/<name>/SKILL.md` | `.cursor/rules/*.mdc`（含 MDC frontmatter） | 合并进 `.cursor/mcp.json` |
+| **Gemini CLI** | `gemini-extension.json` | Git 扩展源 | 内联 `mcpServers.<id>.httpUrl` | `skills/<name>/SKILL.md` | `contextFileName: "rules/AGENTS.md"` | `gemini extensions link <dir>` |
+| **VS Code Copilot** | `.vscode/mcp.json` | — | `clients/vscode-mcp.json`（根键 `servers`，`type="http", url`） | Workspace instructions | Workspace instructions | 合并进 `.vscode/mcp.json` |
 
 ---
 

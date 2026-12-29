@@ -1,0 +1,9 @@
+# Block Goose remote Streamable HTTP MCP extension (OAuth 2.1 auto-discovery)
+# Merge into ~/.config/goose/config.yaml (macOS/Linux) or %APPDATA%\Block\goose\config\config.yaml (Windows)
+extensions:
+  zkdx_docs_studio:
+    name: "Chaos & Order Docs Studio (Beta)"
+    type: streamable_http
+    uri: "https://developers.sys-forge.com/studio/api/mcp"
+    enabled: true
+    timeout: 300

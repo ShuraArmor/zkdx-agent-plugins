@@ -27,6 +27,9 @@ const ANTIGRAVITY_ALLOWED_FIELDS = new Set([
   'extensions',
 ]);
 
+// Official cursor/plugins marketplace entry strict allowlist
+const CURSOR_MARKETPLACE_PLUGIN_KEYS = new Set(['name', 'source', 'description', 'minClientVersions']);
+
 const VALID_LOGO_EXTS = new Set(['.png', '.svg', '.jpg', '.jpeg', '.webp']);
 const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -88,7 +91,7 @@ function parseFrontmatter(markdown) {
     const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
     if (kv) {
       currentKey = kv[1];
-      fields[currentKey] = kv[2].trim();
+      fields[currentKey] = kv[2].trim().replace(/^["']|["']$/g, '');
     } else if (currentKey && /^\s+/.test(line)) {
       fields[currentKey] = `${fields[currentKey]} ${line.trim()}`.trim();
     }
@@ -99,6 +102,7 @@ function parseFrontmatter(markdown) {
 function walkFiles(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === 'node_modules') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walkFiles(full));
@@ -126,7 +130,7 @@ function validateSvgLogo(svgAbsPath, relLogo, scope) {
   }
 }
 
-function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverUrl', 'httpUrl']) {
+function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverUrl', 'httpUrl'], requiredType = null) {
   if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
     fail(scope, `${fileRel}: missing server map object`);
     return;
@@ -150,13 +154,19 @@ function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverU
     if (foundUrlKey && !isValidHttpUrl(cfg[foundUrlKey])) {
       fail(scope, `${fileRel}: server "${serverName}" has invalid URL (${foundUrlKey}=${cfg[foundUrlKey]})`);
     }
+    if (requiredType && cfg.type !== requiredType) {
+      fail(scope, `${fileRel}: server "${serverName}" must set type="${requiredType}" (got "${cfg.type}")`);
+    }
   }
 }
 
-function validatePlugin(pluginDirName) {
+function validatePlugin(pluginDirName, rootPkgVersion) {
   const pluginDir = path.join(PLUGINS_ROOT, pluginDirName);
   const scope = pluginDirName;
   const manifestVersions = [];
+  if (rootPkgVersion) {
+    manifestVersions.push({ file: 'package.json', version: rootPkgVersion });
+  }
 
   if (!KEBAB_CASE_RE.test(pluginDirName)) {
     fail(scope, `Plugin directory name "${pluginDirName}" must be lowercase kebab-case`);
@@ -226,25 +236,26 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 2. Antigravity mcp_config.json
+  // 2. MCP manifests (Antigravity mcp_config.json, shared .mcp.json, Agent Plugins 1.0 mcp.json)
   const mcpConfigPath = path.join(pluginDir, 'mcp_config.json');
   if (fs.existsSync(mcpConfigPath)) {
     const mcpCfg = readJsonStrict(mcpConfigPath, scope);
-    if (mcpCfg) {
-      validateMcpServerMap(mcpCfg.mcpServers, 'mcp_config.json', scope, ['url', 'serverUrl']);
-    }
+    if (mcpCfg) validateMcpServerMap(mcpCfg.mcpServers, 'mcp_config.json', scope, ['url', 'serverUrl']);
   }
 
-  // 3. Claude Code / Cursor shared .mcp.json
   const dotMcpPath = path.join(pluginDir, '.mcp.json');
   if (fs.existsSync(dotMcpPath)) {
     const dotMcp = readJsonStrict(dotMcpPath, scope);
-    if (dotMcp) {
-      validateMcpServerMap(dotMcp.mcpServers, '.mcp.json', scope, ['url']);
-    }
+    if (dotMcp) validateMcpServerMap(dotMcp.mcpServers, '.mcp.json', scope, ['url']);
   }
 
-  // 4. Claude Code manifest (.claude-plugin/plugin.json)
+  const portableMcpPath = path.join(pluginDir, 'mcp.json');
+  if (fs.existsSync(portableMcpPath)) {
+    const portableMcp = readJsonStrict(portableMcpPath, scope);
+    if (portableMcp) validateMcpServerMap(portableMcp.mcpServers, 'mcp.json', scope, ['url'], 'streamable-http');
+  }
+
+  // 3. Claude Code manifest (.claude-plugin/plugin.json)
   const claudeManifestPath = path.join(pluginDir, '.claude-plugin', 'plugin.json');
   if (fs.existsSync(claudeManifestPath)) {
     const claudeCfg = readJsonStrict(claudeManifestPath, scope);
@@ -252,13 +263,11 @@ function validatePlugin(pluginDirName) {
       if (!claudeCfg.name || !claudeCfg.description) {
         fail(scope, `.claude-plugin/plugin.json must define "name" and "description"`);
       }
-      if (claudeCfg.version) {
-        manifestVersions.push({ file: '.claude-plugin/plugin.json', version: claudeCfg.version });
-      }
+      if (claudeCfg.version) manifestVersions.push({ file: '.claude-plugin/plugin.json', version: claudeCfg.version });
     }
   }
 
-  // 5. OpenAI Codex native plugin manifest (.codex-plugin/plugin.json)
+  // 4. OpenAI Codex native plugin manifest (.codex-plugin/plugin.json)
   const codexManifestPath = path.join(pluginDir, '.codex-plugin', 'plugin.json');
   if (fs.existsSync(codexManifestPath)) {
     const codexCfg = readJsonStrict(codexManifestPath, scope);
@@ -269,18 +278,13 @@ function validatePlugin(pluginDirName) {
       if (!codexCfg.description || typeof codexCfg.description !== 'string') {
         fail(scope, `.codex-plugin/plugin.json must define "description"`);
       }
-      if (codexCfg.version) {
-        manifestVersions.push({ file: '.codex-plugin/plugin.json', version: codexCfg.version });
-      }
+      if (codexCfg.version) manifestVersions.push({ file: '.codex-plugin/plugin.json', version: codexCfg.version });
       for (const pathKey of ['skills', 'mcpServers', 'hooks', 'apps']) {
         if (codexCfg[pathKey] !== undefined) {
           if (typeof codexCfg[pathKey] !== 'string' || !codexCfg[pathKey].startsWith('./')) {
             fail(scope, `.codex-plugin/plugin.json "${pathKey}" must be a "./"-prefixed relative path`);
-          } else {
-            const targetAbs = path.resolve(pluginDir, codexCfg[pathKey]);
-            if (!fs.existsSync(targetAbs)) {
-              fail(scope, `.codex-plugin/plugin.json "${pathKey}" target missing: ${codexCfg[pathKey]}`);
-            }
+          } else if (!fs.existsSync(path.resolve(pluginDir, codexCfg[pathKey]))) {
+            fail(scope, `.codex-plugin/plugin.json "${pathKey}" target missing: ${codexCfg[pathKey]}`);
           }
         }
       }
@@ -315,43 +319,82 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 5b. Cursor manifest (.cursor-plugin/plugin.json)
-  const cursorManifestPath = path.join(pluginDir, '.cursor-plugin', 'plugin.json');
-  if (fs.existsSync(cursorManifestPath)) {
-    const cursorCfg = readJsonStrict(cursorManifestPath, scope);
-    if (cursorCfg) {
-      if (!cursorCfg.name || !cursorCfg.description) {
-        fail(scope, `.cursor-plugin/plugin.json must define "name" and "description"`);
-      }
-      if (cursorCfg.version) {
-        manifestVersions.push({ file: '.cursor-plugin/plugin.json', version: cursorCfg.version });
+  // 5. Cursor / ZCode / Qoder native plugin manifests
+  for (const relManifest of [
+    '.cursor-plugin/plugin.json',
+    '.zcode-plugin/plugin.json',
+    '.qoder-plugin/plugin.json',
+  ]) {
+    const abs = path.join(pluginDir, relManifest);
+    if (!fs.existsSync(abs)) continue;
+    const cfg = readJsonStrict(abs, scope);
+    if (!cfg) continue;
+    if (!cfg.name || !cfg.description) {
+      fail(scope, `${relManifest} must define "name" and "description"`);
+    }
+    if (cfg.version) manifestVersions.push({ file: relManifest, version: cfg.version });
+    for (const refKey of ['rules', 'skills', 'mcpServers']) {
+      if (typeof cfg[refKey] === 'string' && !fs.existsSync(path.resolve(pluginDir, cfg[refKey]))) {
+        fail(scope, `${relManifest} "${refKey}" target missing: ${cfg[refKey]}`);
       }
     }
   }
 
-  // 6. Gemini CLI manifest (gemini-extension.json)
-  const geminiPath = path.join(pluginDir, 'gemini-extension.json');
-  if (fs.existsSync(geminiPath)) {
-    const geminiCfg = readJsonStrict(geminiPath, scope);
-    if (geminiCfg) {
-      if (!geminiCfg.name || !geminiCfg.version) {
-        fail(scope, `gemini-extension.json must define "name" and "version"`);
-      } else {
-        manifestVersions.push({ file: 'gemini-extension.json', version: geminiCfg.version });
-      }
-      if (geminiCfg.contextFileName) {
-        const ctxAbs = path.join(pluginDir, geminiCfg.contextFileName);
-        if (!fs.existsSync(ctxAbs)) {
-          fail(scope, `gemini-extension.json contextFileName missing: ${geminiCfg.contextFileName}`);
+  // 6. Gemini CLI & Qwen Code CLI extension manifests
+  for (const extFile of ['gemini-extension.json', 'qwen-extension.json']) {
+    const abs = path.join(pluginDir, extFile);
+    if (!fs.existsSync(abs)) continue;
+    const cfg = readJsonStrict(abs, scope);
+    if (!cfg) continue;
+    if (!cfg.name || !cfg.version) {
+      fail(scope, `${extFile} must define "name" and "version"`);
+    } else {
+      manifestVersions.push({ file: extFile, version: cfg.version });
+    }
+    if (cfg.contextFileName && !fs.existsSync(path.join(pluginDir, cfg.contextFileName))) {
+      fail(scope, `${extFile} contextFileName missing: ${cfg.contextFileName}`);
+    }
+    if (Array.isArray(cfg.skills)) {
+      for (const s of cfg.skills) {
+        if (!fs.existsSync(path.join(pluginDir, s, 'SKILL.md'))) {
+          fail(scope, `${extFile} skill path missing SKILL.md: ${s}`);
         }
       }
-      if (geminiCfg.mcpServers) {
-        validateMcpServerMap(geminiCfg.mcpServers, 'gemini-extension.json', scope, ['httpUrl', 'url']);
-      }
+    }
+    if (cfg.mcpServers) {
+      validateMcpServerMap(cfg.mcpServers, extFile, scope, ['httpUrl', 'url']);
     }
   }
 
-  // 6b. Cross-platform version parity check
+  // 7. OpenClaw native plugin manifest (openclaw.plugin.json)
+  const openclawPath = path.join(pluginDir, 'openclaw.plugin.json');
+  if (fs.existsSync(openclawPath)) {
+    const cfg = readJsonStrict(openclawPath, scope);
+    if (cfg) {
+      if (!cfg.name || !cfg.version || !cfg.description) {
+        fail(scope, `openclaw.plugin.json must define "name", "version", and "description"`);
+      } else {
+        manifestVersions.push({ file: 'openclaw.plugin.json', version: cfg.version });
+      }
+      if (cfg.mcpServers) validateMcpServerMap(cfg.mcpServers, 'openclaw.plugin.json', scope, ['url']);
+    }
+  }
+
+  // 8. Kiro Power manifest (POWER.md)
+  const powerPath = path.join(pluginDir, 'POWER.md');
+  let powerText = '';
+  if (fs.existsSync(powerPath)) {
+    powerText = fs.readFileSync(powerPath, 'utf8');
+    const fm = parseFrontmatter(powerText);
+    if (!fm || fm.name !== pluginDirName || !fm.description || !fm.keywords) {
+      fail(scope, `POWER.md must include YAML frontmatter with name="${pluginDirName}", description, and keywords`);
+    }
+    if (fm && fm.version) {
+      manifestVersions.push({ file: 'POWER.md', version: fm.version });
+    }
+  }
+
+  // 9. Cross-platform version parity across ALL manifests
   if (manifestVersions.length > 1) {
     const baseVer = manifestVersions[0].version;
     for (const entry of manifestVersions.slice(1)) {
@@ -364,17 +407,36 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 7. Client snippets (Cursor, VS Code, Codex)
-  const cursorSnippetPath = path.join(pluginDir, 'clients', 'cursor-mcp.json');
-  if (fs.existsSync(cursorSnippetPath)) {
-    const c = readJsonStrict(cursorSnippetPath, scope);
-    if (c) validateMcpServerMap(c.mcpServers, 'clients/cursor-mcp.json', scope, ['url']);
-  }
-
-  const vscodeSnippetPath = path.join(pluginDir, 'clients', 'vscode-mcp.json');
-  if (fs.existsSync(vscodeSnippetPath)) {
-    const v = readJsonStrict(vscodeSnippetPath, scope);
-    if (v) validateMcpServerMap(v.servers, 'clients/vscode-mcp.json', scope, ['url']);
+  // 10. Client configuration templates (20+ platforms)
+  const jsonClientChecks = [
+    { file: 'clients/cursor-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
+    { file: 'clients/vscode-mcp.json', path: ['servers'], urlKeys: ['url'], requiredType: 'http' },
+    { file: 'clients/zcode-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamable-http' },
+    { file: 'clients/trae-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
+    { file: 'clients/qoder-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
+    { file: 'clients/qwen-settings.json', path: ['mcpServers'], urlKeys: ['httpUrl'] },
+    { file: 'clients/codebuddy-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
+    { file: 'clients/kimi-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
+    { file: 'clients/comate-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
+    { file: 'clients/windsurf-mcp.json', path: ['mcpServers'], urlKeys: ['serverUrl'] },
+    { file: 'clients/opencode.json', path: ['mcp', 'servers'], urlKeys: ['url'], requiredType: 'remote' },
+    { file: 'clients/cline-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamableHttp' },
+    { file: 'clients/roo-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamable-http' },
+    { file: 'clients/openclaw-mcp.json', path: ['mcp', 'servers'], urlKeys: ['url'] },
+    { file: 'clients/zed-settings.json', path: ['context_servers'], urlKeys: ['url'] },
+    { file: 'clients/jetbrains-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
+  ];
+  for (const chk of jsonClientChecks) {
+    const abs = path.join(pluginDir, chk.file);
+    if (!fs.existsSync(abs)) {
+      fail(scope, `Missing client template: ${chk.file}`);
+      continue;
+    }
+    const obj = readJsonStrict(abs, scope);
+    if (!obj) continue;
+    let mapObj = obj;
+    for (const seg of chk.path) mapObj = mapObj && mapObj[seg];
+    validateMcpServerMap(mapObj, chk.file, scope, chk.urlKeys, chk.requiredType || null);
   }
 
   const codexSnippetPath = path.join(pluginDir, 'clients', 'codex-config.toml');
@@ -385,21 +447,32 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 8. Antigravity rules/AGENTS.md (MUST NOT contain YAML frontmatter)
+  const gooseSnippetPath = path.join(pluginDir, 'clients', 'goose-config.yaml');
+  if (!fs.existsSync(gooseSnippetPath)) {
+    fail(scope, `Missing client template: clients/goose-config.yaml`);
+  } else {
+    const yaml = fs.readFileSync(gooseSnippetPath, 'utf8');
+    if (!/type:\s*streamable_http/.test(yaml) || !/uri:\s*"https:\/\//.test(yaml)) {
+      fail(scope, `clients/goose-config.yaml must define type: streamable_http and an https:// uri`);
+    }
+  }
+
+  // 11. Rules parity & format checks
   const rulesPath = path.join(pluginDir, 'rules', 'AGENTS.md');
   let rulesRequiresConfirmationToken = false;
   if (fs.existsSync(rulesPath)) {
     const rulesText = fs.readFileSync(rulesPath, 'utf8').replace(/\r\n/g, '\n');
-    if (!rulesText.trim()) {
-      fail(scope, `rules/AGENTS.md cannot be empty`);
-    }
+    if (!rulesText.trim()) fail(scope, `rules/AGENTS.md cannot be empty`);
     if (rulesText.trimStart().startsWith('---\n')) {
       fail(scope, `rules/AGENTS.md must be plain markdown with NO YAML frontmatter`);
     }
     rulesRequiresConfirmationToken = rulesText.includes('confirmationToken');
   }
 
-  // 9. Cursor .cursor/rules/*.mdc (MUST contain YAML frontmatter with description)
+  if (rulesRequiresConfirmationToken && powerText && !powerText.includes('confirmationToken')) {
+    fail(scope, `POWER.md is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
+  }
+
   const cursorRulesDir = path.join(pluginDir, '.cursor', 'rules');
   if (fs.existsSync(cursorRulesDir)) {
     for (const file of fs.readdirSync(cursorRulesDir)) {
@@ -415,7 +488,30 @@ function validatePlugin(pluginDirName) {
     }
   }
 
-  // 10. Skills (skills/<skill>/SKILL.md)
+  const windsurfRulesDir = path.join(pluginDir, '.windsurf', 'rules');
+  if (fs.existsSync(windsurfRulesDir)) {
+    for (const file of fs.readdirSync(windsurfRulesDir)) {
+      if (!file.endsWith('.md')) continue;
+      const wsText = fs.readFileSync(path.join(windsurfRulesDir, file), 'utf8');
+      const fm = parseFrontmatter(wsText);
+      if (!fm || !fm.trigger || !fm.description) {
+        fail(scope, `.windsurf/rules/${file} must include YAML frontmatter with "trigger" and "description"`);
+      }
+      if (rulesRequiresConfirmationToken && !wsText.includes('confirmationToken')) {
+        fail(scope, `.windsurf/rules/${file} is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
+      }
+    }
+  }
+
+  const zcodeRulePath = path.join(pluginDir, '.zcode', 'rules.md');
+  if (fs.existsSync(zcodeRulePath)) {
+    const zText = fs.readFileSync(zcodeRulePath, 'utf8');
+    if (rulesRequiresConfirmationToken && !zText.includes('confirmationToken')) {
+      fail(scope, `.zcode/rules.md is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
+    }
+  }
+
+  // 12. Skills & Open Agent Skills root mirror check
   const skillsDir = path.join(pluginDir, 'skills');
   if (fs.existsSync(skillsDir)) {
     for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
@@ -447,23 +543,19 @@ function validatePlugin(pluginDirName) {
           fail(scope, `skills/${entry.name}/agents/openai.yaml must define display_name and short_description`);
         }
       }
-    }
-  }
-
-  // 11. Secret hygiene scan across all files in plugin
-  for (const absFile of walkFiles(pluginDir)) {
-    const ext = path.extname(absFile).toLowerCase();
-    if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
-    const text = fs.readFileSync(absFile, 'utf8');
-    for (const pattern of SECRET_LEAK_PATTERNS) {
-      if (pattern.test(text)) {
-        fail(scope, `Potential secret literal detected in ${path.relative(REPO_ROOT, absFile)}`);
+      // Verify repo-root skills/<skill>/SKILL.md mirror (used by `npx skills add`) stays identical
+      const rootMirror = path.join(REPO_ROOT, 'skills', entry.name, 'SKILL.md');
+      if (fs.existsSync(rootMirror)) {
+        const mirrorText = fs.readFileSync(rootMirror, 'utf8').replace(/\r\n/g, '\n');
+        if (mirrorText !== skillText.replace(/\r\n/g, '\n')) {
+          fail(scope, `Root skills/${entry.name}/SKILL.md drifted from plugins/${pluginDirName}/skills/${entry.name}/SKILL.md`);
+        }
       }
     }
   }
 }
 
-function validateMarketplaces(pluginDirs) {
+function validateMarketplaces(pluginDirs, rootPkgVersion) {
   const pluginSet = new Set(pluginDirs);
 
   // A. Claude Code Marketplace (.claude-plugin/marketplace.json)
@@ -472,11 +564,10 @@ function validateMarketplaces(pluginDirs) {
     const scope = 'claude-marketplace';
     const m = readJsonStrict(claudeMarketPath, scope);
     if (m) {
-      if (!m.name || !KEBAB_CASE_RE.test(m.name)) {
-        fail(scope, `marketplace.json "name" must be lowercase kebab-case`);
-      }
-      if (!m.owner || typeof m.owner.name !== 'string' || !m.owner.name.trim()) {
-        fail(scope, `marketplace.json must define "owner.name"`);
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) fail(scope, `marketplace.json "name" must be lowercase kebab-case`);
+      if (!m.owner || typeof m.owner.name !== 'string' || !m.owner.name.trim()) fail(scope, `marketplace.json must define "owner.name"`);
+      if (m.metadata && m.metadata.version && rootPkgVersion && m.metadata.version !== rootPkgVersion) {
+        fail(scope, `metadata.version "${m.metadata.version}" differs from package.json "${rootPkgVersion}"`);
       }
       if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
         fail(scope, `marketplace.json "plugins" must be a non-empty array`);
@@ -486,21 +577,12 @@ function validateMarketplaces(pluginDirs) {
             fail(scope, `marketplace plugin "${entry.name}" does not match any plugins/<dir>`);
             continue;
           }
-          if (typeof entry.source === 'string') {
-            const srcAbs = path.resolve(REPO_ROOT, entry.source);
-            if (!fs.existsSync(srcAbs)) {
-              fail(scope, `marketplace plugin "${entry.name}" source missing: ${entry.source}`);
-            }
+          if (typeof entry.source === 'string' && !fs.existsSync(path.resolve(REPO_ROOT, entry.source))) {
+            fail(scope, `marketplace plugin "${entry.name}" source missing: ${entry.source}`);
           }
-          const pluginManifest = readJsonStrict(
-            path.join(PLUGINS_ROOT, entry.name, '.claude-plugin', 'plugin.json'),
-            scope
-          );
+          const pluginManifest = readJsonStrict(path.join(PLUGINS_ROOT, entry.name, '.claude-plugin', 'plugin.json'), scope);
           if (pluginManifest && entry.version && pluginManifest.version && entry.version !== pluginManifest.version) {
-            fail(
-              scope,
-              `marketplace version "${entry.version}" for "${entry.name}" differs from .claude-plugin/plugin.json "${pluginManifest.version}"`
-            );
+            fail(scope, `marketplace version "${entry.version}" differs from .claude-plugin/plugin.json "${pluginManifest.version}"`);
           }
         }
       }
@@ -513,14 +595,12 @@ function validateMarketplaces(pluginDirs) {
     const scope = 'codex-marketplace';
     const m = readJsonStrict(codexMarketPath, scope);
     if (m) {
-      if (!m.name || !KEBAB_CASE_RE.test(m.name)) {
-        fail(scope, `.agents/plugins/marketplace.json "name" must be lowercase kebab-case`);
-      }
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) fail(scope, `marketplace "name" must be lowercase kebab-case`);
       if (!m.interface || typeof m.interface.displayName !== 'string' || !m.interface.displayName.trim()) {
-        fail(scope, `.agents/plugins/marketplace.json must define "interface.displayName"`);
+        fail(scope, `marketplace must define "interface.displayName"`);
       }
       if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
-        fail(scope, `.agents/plugins/marketplace.json "plugins" must be a non-empty array`);
+        fail(scope, `marketplace "plugins" must be a non-empty array`);
       } else {
         const validInstall = new Set(['NOT_AVAILABLE', 'AVAILABLE', 'INSTALLED_BY_DEFAULT']);
         const validAuth = new Set(['ON_INSTALL', 'ON_USE']);
@@ -535,12 +615,82 @@ function validateMarketplaces(pluginDirs) {
             fail(scope, `Codex marketplace plugin "${entry.name}" path missing: ${entry.source.path}`);
           }
           if (!entry.policy || !validInstall.has(entry.policy.installation) || !validAuth.has(entry.policy.authentication)) {
-            fail(scope, `Codex marketplace plugin "${entry.name}" has invalid policy.installation or policy.authentication`);
+            fail(scope, `Codex marketplace plugin "${entry.name}" has invalid policy`);
           }
           if (!entry.category || typeof entry.category !== 'string') {
             fail(scope, `Codex marketplace plugin "${entry.name}" must specify "category"`);
           }
         }
+      }
+    }
+  }
+
+  // C. Cursor Marketplace (.cursor-plugin/marketplace.json — strict additionalProperties: false on plugins[])
+  const cursorMarketPath = path.join(REPO_ROOT, '.cursor-plugin', 'marketplace.json');
+  if (!fs.existsSync(cursorMarketPath)) {
+    fail('cursor-marketplace', `Missing .cursor-plugin/marketplace.json`);
+  } else {
+    const scope = 'cursor-marketplace';
+    const m = readJsonStrict(cursorMarketPath, scope);
+    if (m) {
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) fail(scope, `"name" must be lowercase kebab-case`);
+      if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
+        fail(scope, `"plugins" must be a non-empty array`);
+      } else {
+        for (const entry of m.plugins) {
+          for (const k of Object.keys(entry)) {
+            if (!CURSOR_MARKETPLACE_PLUGIN_KEYS.has(k)) {
+              fail(scope, `plugins[] entry "${entry.name}" contains disallowed Cursor marketplace key "${k}"`);
+            }
+          }
+          if (!entry.name || !pluginSet.has(entry.name)) {
+            fail(scope, `plugin "${entry.name}" does not match any plugins/<dir>`);
+          }
+          if (typeof entry.source !== 'string' || !fs.existsSync(path.resolve(REPO_ROOT, entry.source))) {
+            fail(scope, `plugin "${entry.name}" source missing: ${entry.source}`);
+          }
+        }
+      }
+    }
+  }
+
+  // D. VS Code / GitHub Copilot Marketplace (.github/plugin/marketplace.json)
+  const copilotMarketPath = path.join(REPO_ROOT, '.github', 'plugin', 'marketplace.json');
+  if (!fs.existsSync(copilotMarketPath)) {
+    fail('copilot-marketplace', `Missing .github/plugin/marketplace.json`);
+  } else {
+    const scope = 'copilot-marketplace';
+    const m = readJsonStrict(copilotMarketPath, scope);
+    if (m) {
+      if (!m.name || !KEBAB_CASE_RE.test(m.name)) fail(scope, `"name" must be lowercase kebab-case`);
+      if (!m.owner || typeof m.owner.name !== 'string') fail(scope, `must define "owner.name"`);
+      if (!Array.isArray(m.plugins) || m.plugins.length === 0) {
+        fail(scope, `"plugins" must be a non-empty array`);
+      } else {
+        for (const entry of m.plugins) {
+          if (!entry.name || !pluginSet.has(entry.name)) {
+            fail(scope, `plugin "${entry.name}" does not match any plugins/<dir>`);
+          }
+          if (typeof entry.source !== 'string' || !fs.existsSync(path.resolve(REPO_ROOT, entry.source))) {
+            fail(scope, `plugin "${entry.name}" source missing: ${entry.source}`);
+          }
+          if (entry.version && rootPkgVersion && entry.version !== rootPkgVersion) {
+            fail(scope, `plugin "${entry.name}" version "${entry.version}" differs from package.json "${rootPkgVersion}"`);
+          }
+        }
+      }
+    }
+  }
+}
+
+function scanRepoSecrets() {
+  for (const absFile of walkFiles(REPO_ROOT)) {
+    const ext = path.extname(absFile).toLowerCase();
+    if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
+    const text = fs.readFileSync(absFile, 'utf8');
+    for (const pattern of SECRET_LEAK_PATTERNS) {
+      if (pattern.test(text)) {
+        fail('secrets', `Potential secret literal detected in ${path.relative(REPO_ROOT, absFile)}`);
       }
     }
   }
@@ -551,6 +701,9 @@ function main() {
     console.error(`Plugins directory not found: ${PLUGINS_ROOT}`);
     process.exit(1);
   }
+  const rootPkg = readJsonStrict(path.join(REPO_ROOT, 'package.json'), 'root');
+  const rootPkgVersion = rootPkg && typeof rootPkg.version === 'string' ? rootPkg.version : null;
+
   const pluginDirs = fs
     .readdirSync(PLUGINS_ROOT, { withFileTypes: true })
     .filter((d) => d.isDirectory())
@@ -562,9 +715,10 @@ function main() {
   }
 
   for (const dir of pluginDirs) {
-    validatePlugin(dir);
+    validatePlugin(dir, rootPkgVersion);
   }
-  validateMarketplaces(pluginDirs);
+  validateMarketplaces(pluginDirs, rootPkgVersion);
+  scanRepoSecrets();
 
   if (warnings.length > 0) {
     console.log('\nWarnings:');
@@ -577,7 +731,9 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`Validation PASSED: ${pluginDirs.length} plugin(s) checked (${pluginDirs.join(', ')}).`);
+  console.log(
+    `Validation PASSED: ${pluginDirs.length} plugin(s) checked (${pluginDirs.join(', ')}), 4 native marketplaces + 20+ platform adapters verified.`
+  );
 }
 
 main();

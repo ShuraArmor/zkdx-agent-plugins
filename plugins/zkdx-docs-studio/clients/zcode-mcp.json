@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "zkdx-docs-studio": {
+      "type": "streamable-http",
+      "url": "https://developers.sys-forge.com/studio/api/mcp"
+    }
+  }
+}

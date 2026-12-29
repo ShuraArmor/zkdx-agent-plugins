@@ -1,0 +1,13 @@
+{
+  "name": "zkdx-agent-plugins",
+  "owner": {
+    "name": "Chaos & Order (沌序科技)"
+  },
+  "plugins": [
+    {
+      "name": "zkdx-docs-studio",
+      "source": "./plugins/zkdx-docs-studio",
+      "description": "[Beta] 接入沌序科技 Docs Studio（22 个 MCP 工具）：OIDC 登录后支持三层目录管理、一步建栏建页、全套 10 类 MDX 原语严格风格锁体检及单次令牌二段确认发布。"
+    }
+  ]
+}

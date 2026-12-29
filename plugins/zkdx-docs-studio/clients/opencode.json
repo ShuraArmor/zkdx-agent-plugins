@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "zkdx-docs-studio": {
+        "type": "remote",
+        "url": "https://developers.sys-forge.com/studio/api/mcp",
+        "enabled": true
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "zkdx-docs-studio",
+  "displayName": "沌序科技 Docs Studio (Beta)",
+  "version": "2.0.0-beta.5",
+  "description": "[Beta] 接入沌序科技 Docs Studio 远程 MCP（22 工具）：支持 OAuth 2.1 登录、三层目录增删改排、全套 10 类 MDX 原语严格风格锁校验及 confirmationToken 二段确认发布。",
+  "author": {
+    "name": "Chaos & Order (沌序科技)",
+    "url": "https://developers.sys-forge.com"
+  },
+  "homepage": "https://developers.sys-forge.com/studio/",
+  "repository": "https://github.com/ShuraArmor/zkdx-agent-plugins",
+  "license": "MIT",
+  "category": "developer-tools",
+  "logo": "assets/logo.svg",
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "permissions": {
+    "network": true
+  }
+}

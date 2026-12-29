@@ -1,9 +1,9 @@
 {
   "name": "zkdx-agent-plugins",
-  "version": "2.0.0-beta.4",
+  "version": "2.0.0-beta.5",
   "private": true,
   "type": "module",
-  "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin marketplace (Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, VS Code)",
+  "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin marketplace covering 20+ platforms (Antigravity, Claude Code, Codex, Cursor, Copilot, Gemini CLI, ZCode, Trae, Qoder, Qwen Code, CodeBuddy, Kimi Code, Comate, Windsurf, OpenCode, Cline, Kiro, OpenClaw, Zed, Goose, Junie)",
   "repository": {
     "type": "git",
     "url": "https://github.com/ShuraArmor/zkdx-agent-plugins.git"

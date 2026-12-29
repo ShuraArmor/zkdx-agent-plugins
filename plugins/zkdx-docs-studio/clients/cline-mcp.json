@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "zkdx-docs-studio": {
+      "type": "streamableHttp",
+      "url": "https://developers.sys-forge.com/studio/api/mcp",
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

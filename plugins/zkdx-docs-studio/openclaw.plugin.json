@@ -1,0 +1,17 @@
+{
+  "name": "zkdx-docs-studio",
+  "version": "2.0.0-beta.5",
+  "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote Streamable HTTP MCP (22 tools) & MDX authoring skill for OpenClaw.",
+  "homepage": "https://developers.sys-forge.com/studio/",
+  "repository": "https://github.com/ShuraArmor/zkdx-agent-plugins",
+  "license": "MIT",
+  "skills": [
+    "./skills/docs-studio-authoring"
+  ],
+  "mcpServers": {
+    "zkdx-docs-studio": {
+      "transport": "streamable-http",
+      "url": "https://developers.sys-forge.com/studio/api/mcp"
+    }
+  }
+}

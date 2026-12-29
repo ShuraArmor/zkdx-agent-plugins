@@ -1,12 +1,29 @@
 {
+  "$schema": "https://cursor.com/schemas/cursor-plugin/plugin.json",
   "name": "zkdx-docs-studio",
   "displayName": "沌序科技 Docs Studio (Beta)",
-  "version": "2.0.0-beta.4",
-  "description": "[Beta] 连接沌序科技 Docs Studio 远程 MCP（22 工具），支持 OIDC 登录、三层目录增删改排、一步建栏建页、全站体检、媒体/反馈/审计及 confirmationToken 二段确认发布。",
+  "version": "2.0.0-beta.5",
+  "description": "[Beta] 接入沌序科技 Docs Studio（22 个 MCP 工具）：OIDC 登录后支持三层目录管理、一步建栏建页、全套 10 类 MDX 原语严格风格锁体检及单次令牌二段确认发布。",
+  "publisher": "Chaos & Order (沌序科技)",
   "author": {
     "name": "Chaos & Order (沌序科技)",
     "url": "https://developers.sys-forge.com"
   },
+  "homepage": "https://developers.sys-forge.com/studio/",
+  "repository": "https://github.com/ShuraArmor/zkdx-agent-plugins",
+  "license": "MIT",
   "logo": "assets/logo.svg",
+  "category": "Developer Tools",
+  "keywords": [
+    "zkdx",
+    "swarmbrain",
+    "docs",
+    "mdx",
+    "mcp",
+    "oauth",
+    "beta"
+  ],
+  "rules": "./.cursor/rules",
+  "skills": "./skills",
   "mcpServers": "./.mcp.json"
 }

@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "zkdx-docs-studio": {
+      "httpUrl": "https://developers.sys-forge.com/studio/api/mcp"
+    }
+  }
+}

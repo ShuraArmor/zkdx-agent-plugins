@@ -1,6 +1,6 @@
 {
   "name": "zkdx-agent-plugins",
-  "version": "2.0.0",
+  "version": "2.0.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin repository (Antigravity, Claude Code, Cursor, Gemini CLI, Codex, VS Code)",

@@ -8,8 +8,9 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGINS_ROOT = path.join(REPO_ROOT, 'plugins');
 
-// Strict allowlist from Antigravity plugin specification (unknown top-level keys are silently dropped).
+// Strict allowlist from official https://antigravity.google/schemas/v1/plugin.json
 const ANTIGRAVITY_ALLOWED_FIELDS = new Set([
+  '$schema',
   'name',
   'displayName',
   'version',
@@ -18,8 +19,12 @@ const ANTIGRAVITY_ALLOWED_FIELDS = new Set([
   'author',
   'homepage',
   'repository',
+  'license',
+  'keywords',
+  'skills',
   'suggestedPrompts',
   'disabled',
+  'extensions',
 ]);
 
 const VALID_LOGO_EXTS = new Set(['.png', '.svg', '.jpg', '.jpeg', '.webp']);

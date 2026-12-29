@@ -1,8 +1,8 @@
 {
   "name": "zkdx-docs-studio",
-  "displayName": "沌序科技 Docs Studio",
-  "version": "2.0.0",
-  "description": "连接沌序科技 Docs Studio v2.0 远程 MCP，支持 OIDC / OAuth 2.1 登录后编辑三层结构 MDX 文档、全站质量体检、防冲突草稿提审与 confirmationToken 二段确认发布。",
+  "displayName": "沌序科技 Docs Studio (Beta)",
+  "version": "2.0.0-beta.1",
+  "description": "[Beta] 连接沌序科技 Docs Studio 远程 MCP，支持 OIDC / OAuth 2.1 登录后编辑三层结构 MDX 文档、全站质量体检、防冲突草稿提审与 confirmationToken 二段确认发布。",
   "author": {
     "name": "Chaos & Order (沌序科技)",
     "url": "https://developers.sys-forge.com"

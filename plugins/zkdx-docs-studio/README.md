@@ -1,6 +1,8 @@
-# 沌序科技 Docs Studio Plugin (`zkdx-docs-studio` v2.0.0)
+# 沌序科技 Docs Studio (`zkdx-docs-studio` · `v2.0.0-beta.1`)
 
-官方 AI 智能体插件，将 [沌序科技开发者文档工作台（Docs Studio v2.0）](https://developers.sys-forge.com/studio/) 的远程 Streamable HTTP MCP、三层目录 MDX 协作 Skill、`confirmationToken` 单次防篡改二段确认护栏与全新光棱矢量徽标打包为统一插件，一套源码同时适配 **Antigravity、Claude Code、Cursor、Gemini CLI、OpenAI Codex CLI 与 VS Code Copilot**。
+> **Beta 预览版本提示**：当前发布为 `2.0.0-beta.1`（公测版），核心 MCP 工具、OIDC 鉴权与 `confirmationToken` 安全护栏已上线，但工具参数与协作细节仍可能随 Docs Studio 迭代微调。正式生产变更请优先走草稿提审闭环。
+
+官方 AI 智能体插件，将 [沌序科技开发者文档工作台（Docs Studio v2.0）](https://developers.sys-forge.com/studio/) 的远程 Streamable HTTP MCP、三层目录 MDX 协作 Skill、`confirmationToken` 单次防篡改二段确认护栏与带 `BETA` 徽章的光棱矢量图标打包为统一插件，一套源码同时适配 **Antigravity、Claude Code、Cursor、Gemini CLI、OpenAI Codex CLI 与 VS Code Copilot**。
 
 ## v2.0.0 核心能力
 
@@ -13,7 +15,7 @@
 
 | 类型 | 名称 | 说明 |
 | --- | --- | --- |
-| Remote MCP | `docs-studio` / `zkdx-docs-studio` | 指向 `https://developers.sys-forge.com/studio/api/mcp` 的 16 个工具 + 2 项资源 |
+| Remote MCP | `api`（Antigravity 命名空间 `zkdx-docs-studio_api`）/ `zkdx-docs-studio` | 指向 `https://developers.sys-forge.com/studio/api/mcp` 的 16 个工具 + 2 项资源 |
 | Skill | `docs-studio-authoring` | 三层目录新建页、双模式 MDX 体检、防冲突草稿提审与 `confirmationToken` 二段确认工作流 |
 | Rule | `rules/AGENTS.md`（及 Cursor `.mdc`） | 始终生效的防冲突哈希、MDX 安全与代码缩进规范、Schema 约束及高危防篡改护栏 |
 | Brand Asset | `assets/logo.svg` | 沌序科技曜黑光棱矢量徽标（明暗双主题与 24px–128px 多尺寸高对比适配） |

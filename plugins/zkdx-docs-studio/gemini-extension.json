@@ -1,7 +1,7 @@
 {
   "name": "zkdx-docs-studio",
-  "version": "2.0.0",
-  "description": "Chaos & Order (沌序科技) Docs Studio v2.0 remote MCP & authoring extension for Gemini CLI (OIDC OAuth 2.1, MDX validation, confirmationToken two-step high-risk guard).",
+  "version": "2.0.0-beta.1",
+  "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP & authoring extension for Gemini CLI (OIDC OAuth 2.1, MDX validation, confirmationToken two-step high-risk guard).",
   "contextFileName": "rules/AGENTS.md",
   "mcpServers": {
     "zkdx-docs-studio": {

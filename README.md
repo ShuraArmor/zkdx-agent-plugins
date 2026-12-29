@@ -6,7 +6,7 @@
 
 | 插件 ID | 名称 | 状态 | 核心能力 | 服务端点 |
 | --- | --- | --- | --- | --- |
-| [`zkdx-docs-studio`](./plugins/zkdx-docs-studio/) | 沌序科技 Docs Studio (Beta) | 公测中（`v2.0.0-beta.2`） | OpenID 认证 `oidc-provider`（OAuth 2.1）、22 个全量 MCP 工具 + 2 项规范资源（含三层目录 CRUD、一步建栏建页、历史/媒体/反馈/审计）、`confirmationToken` 单次防篡改二段确认护栏 | https://developers.sys-forge.com/studio/api/mcp |
+| [`zkdx-docs-studio`](./plugins/zkdx-docs-studio/) | 沌序科技 Docs Studio (Beta) | 公测中（`v2.0.0-beta.3`） | OpenID 认证 `oidc-provider`（OAuth 2.1）、22 个全量 MCP 工具 + 2 项规范资源（含三层目录 CRUD、一步建栏建页、全套 10 类 MDX 原语硬性风格锁、历史/媒体/反馈/审计）、`confirmationToken` 单次防篡改二段确认护栏 | https://developers.sys-forge.com/studio/api/mcp |
 
 ## 快速安装与卸载
 

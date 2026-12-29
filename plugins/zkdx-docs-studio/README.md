@@ -1,6 +1,6 @@
-# 沌序科技 Docs Studio (`zkdx-docs-studio` · `v2.0.0-beta.2`)
+# 沌序科技 Docs Studio (`zkdx-docs-studio` · `v2.0.0-beta.3`)
 
-> **Beta 预览版本提示**：当前发布为 `2.0.0-beta.2`（对应 Docs Studio MCP Server `v2.1.0`，含 22 个工具 + 2 项资源），核心 OIDC 鉴权、三层目录全量 CRUD 与 `confirmationToken` 防篡改护栏已上线。正式生产变更请优先走草稿提审或严格二段确认闭环。
+> **Beta 预览版本提示**：当前发布为 `2.0.0-beta.3`（对应 Docs Studio MCP Server `v2.1`，含 22 个工具 + 2 项资源 + `strictDesignSystem` 硬性设计系统风格锁），核心 OIDC 鉴权、三层目录全量 CRUD 与 `confirmationToken` 防篡改护栏已上线。正式生产变更请优先走草稿提审或严格二段确认闭环。
 
 官方 AI 智能体插件，将 [沌序科技开发者文档工作台（Docs Studio）](https://developers.sys-forge.com/studio/) 的远程 Streamable HTTP MCP、三层目录 MDX 协作 Skill、`confirmationToken` 单次防篡改二段确认护栏与带 `BETA` 徽章的光棱矢量图标打包为统一插件，一套源码同时适配 **Antigravity、Claude Code、Cursor、Gemini CLI、OpenAI Codex CLI 与 VS Code Copilot**。
 

@@ -1,6 +1,6 @@
 {
   "name": "zkdx-docs-studio",
-  "version": "2.0.0-beta.2",
+  "version": "2.0.0-beta.3",
   "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP & authoring plugin (22 tools: OIDC OAuth 2.1, full 3-layer section/group/page CRUD, one-step newSection/newGroupTitle creation, MDX validation, history/media/feedback/audit, and confirmationToken-guarded publishing).",
   "author": {
     "name": "Chaos & Order (沌序科技)",

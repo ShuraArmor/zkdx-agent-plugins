@@ -59,16 +59,25 @@ Docs Studio 采用三层文档结构：**第一层顶栏栏目（`sectionId`）�
 - `feedback_manage`：`action="list"` 查看读者评价与问题反馈；管理员可用 `action="update"` 更新处理状态（`open` / `in_progress` / `resolved` / `dismissed`）并写 `adminNote`。
 - `audit_list`：分页查询操作审计日志（管理员可按成员/动作/关键字查全团队，编辑者自动限定查询本人记录）。
 
-## 5. MDX 合法组件与格式规范
+## 5. MDX 官方组件体系与硬性风格锁（保持全站视觉绝对统一）
 
-仅允许使用本站已注册的 4 类组件（严禁未注册 JSX、`import`/`export`、`<a ping>`、反斜杠协议相对 URL、CSS 反斜杠转义、危险 `style` 属性、>12 层 JSX 嵌套及硬编码真实密钥/内网 IP）：
-
-- `<Callout type="info|tip|warning|danger" title="...">内容</Callout>`
-- `<CodeTabs tabs={[{ label: "Python", language: "python", code: `...` }, { label: "Node.js", language: "ts", code: `...` }]} />`
-- `<ParamTable title="..." filterable={false} params={[{ name: "...", type: "...", required: true, defaultVal: "...", description: "..." }]} />`
-- `<CardGrid cols={2}><NavCard to="/..." icon="quickstart|architecture|build|reference" title="..." description="..." /></CardGrid>`
-
-代码块与 `<CodeTabs>` 须保持规范缩进，且不在代码开头留无意义空行。
+服务端、实时预览与公网构建均已开启 **`strictDesignSystem` 硬性风格锁**：
+- **严禁手写原生布局 HTML 与自定义样式**：任何 `<div>`、`<span>`、`<section>`、`<table>`、`<p>`、`<h1>`~`<h6>` 等原始 HTML 容器，以及任何组件/标签上的 `style`、`class`、`className` 属性，都会被服务端直接返回 `风格拦截` 拒绝写入。
+- **严禁安全违规语法**：未注册 JSX、`import`/`export`、内联 JS 表达式、`<a ping>`、反斜杠协议相对 URL、>12 层 JSX 嵌套，以及硬编码真实密钥或内网 IP。
+- **全部 10 套官方注册 MDX 文档原语**（按场景直接选用，严禁自己拼 HTML 卡片/徽章）：
+  1. `<Callout type="info|tip|warn|warning|danger|failclosed" title="标题">正文内容</Callout>` — 提示/警示框
+  2. `<CodeTabs tabs={[{ label: "Python", language: "python", code: \`...\` }, { label: "Node.js", language: "ts", code: \`...\` }]} />` — 多标签代码切换
+  3. `<CodeBlock language="python" title="example.py" code={\`...\`} />` — 单语言代码块（常规优先用标准三反引号围栏代码块）
+  4. `<ParamTable title="参数说明" filterable={true} params={[{ name: "...", type: "...", required: true, defaultVal: "...", description: "..." }]} />` — API/配置参数表
+  5. `<StepList><Step number={1} title="步骤标题">说明</Step><Step number={2} title="下一步">说明</Step></StepList>` — 有序步骤条
+  6. `<CardGrid cols={2}><NavCard to="/..." icon="quickstart|build|architecture|reference|terminal|robotics" code="OPTIONAL" title="标题" description="简介" /></CardGrid>` — 导航卡片网格
+  7. `<ContractBanner status="Stable Public Contract" version="v1.0.0" importPath="@zkdx/swarmbrain" summary="契约说明" />` — 契约/版本状态横幅
+  8. `<MetricStrip items={[{ value: "99.9%", label: "可用性", sub: "SLA" }, { value: "<1s", label: "原子回滚", sub: "软链切换" }]} />` — 核心指标条
+  9. `<DocFigure src="/media/studio/xxx.png" alt="描述" caption="图注" />` — 带放大灯箱的配图
+  10. `<ScreenshotShowcase slides={[{ label: "视角一", src: "/screenshots/a.png", alt: "标题", caption: "说明", highlights: ["要点 1"] }]} />` — 多视图截图切换器
+- **全部 16 个官方架构图组件**（如 `<ThreeLayerArchitectureDiagram />`、`<SafetyLadderInteractive />` 等）：调用 `docs_get_authoring_guide` 或读取 `docs://authoring-guide` 获取实时完整清单。
+- **允许的极少量语义内联/视频标签**：`<video src="/media/studio/xxx.mp4" controls playsInline width="100%" />`、`<kbd>`、`<br />`、`<sub>`/`<sup>`、`<details>`/`<summary>`（同样禁止附带 `style`/`className`）。
+- 代码块与 `<CodeTabs>` 须保持规范缩进，且不在代码开头留无意义空行。
 
 ## 6. 管理员高危操作规范（`confirmationToken` 二段防篡改铁律）
 

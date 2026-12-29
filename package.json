@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin marketplace (Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, VS Code)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShuraArmor/zkdx-agent-plugins.git"
+  },
+  "homepage": "https://github.com/ShuraArmor/zkdx-agent-plugins#readme",
+  "license": "MIT",
   "scripts": {
     "validate": "node scripts/validate-plugins.mjs",
     "test": "node scripts/validate-plugins.mjs",

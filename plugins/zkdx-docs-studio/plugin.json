@@ -10,6 +10,7 @@
     "url": "https://developers.sys-forge.com"
   },
   "homepage": "https://developers.sys-forge.com/studio/",
+  "repository": "https://github.com/ShuraArmor/zkdx-agent-plugins",
   "license": "MIT",
   "keywords": [
     "zkdx",

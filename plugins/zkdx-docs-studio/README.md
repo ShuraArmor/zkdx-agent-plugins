@@ -27,18 +27,20 @@
 ### 1. Claude Code（支持 2.1.275+ 一步安装）
 
 ```bash
-# 从本仓库本地目录或远端 Git 集市一步安装：
-/plugin install zkdx-docs-studio --marketplace ./zkdx-agent-plugins
-# 或 CLI 命令行：
-claude plugin marketplace add ./zkdx-agent-plugins
+# 在 Claude Code 会话内一步安装：
+/plugin install zkdx-docs-studio --marketplace ShuraArmor/zkdx-agent-plugins
+
+# 或通过 CLI 命令行安装：
+claude plugin marketplace add ShuraArmor/zkdx-agent-plugins
 claude plugin install zkdx-docs-studio@zkdx-agent-plugins
 ```
 
 ### 2. OpenAI Codex（原生插件 + 集市）
 
 ```bash
-codex plugin marketplace add ./zkdx-agent-plugins
+codex plugin marketplace add ShuraArmor/zkdx-agent-plugins
 codex plugin add zkdx-docs-studio@zkdx-agent-plugins
+codex mcp login zkdx-docs-studio
 ```
 
 ### 3. 跨平台一键安装脚本（Antigravity / Claude Code / Codex / Cursor / VS Code）

@@ -10,16 +10,19 @@
 
 ## 快速安装与卸载
 
-### 1. 原生 CLI 集市安装（推荐）
+### 1. 原生 CLI 从 GitHub 集市一键安装（推荐）
 
 ```bash
 # Claude Code (2.1+)
-claude plugin marketplace add .
-claude plugin install zkdx-docs-studio@zkdx-agent-plugins
+claude plugin install zkdx-docs-studio --marketplace ShuraArmor/zkdx-agent-plugins
+# 或分步：
+# claude plugin marketplace add ShuraArmor/zkdx-agent-plugins
+# claude plugin install zkdx-docs-studio@zkdx-agent-plugins
 
 # OpenAI Codex (0.157+)
-codex plugin marketplace add .
+codex plugin marketplace add ShuraArmor/zkdx-agent-plugins
 codex plugin add zkdx-docs-studio@zkdx-agent-plugins
+codex mcp login zkdx-docs-studio
 ```
 
 ### 2. Windows (PowerShell) 一键脚本

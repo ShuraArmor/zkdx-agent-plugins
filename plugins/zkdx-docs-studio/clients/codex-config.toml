@@ -1,11 +1,12 @@
 # OpenAI Codex CLI (~/.codex/config.toml)
 # Copy the section below into your ~/.codex/config.toml, then run:
 #   codex mcp login zkdx_docs_studio
+# Docs Studio uses OpenID-certified oidc-provider (/studio/oidc) for OAuth 2.1 + PKCE S256.
 
 [mcp_servers.zkdx_docs_studio]
 url = "https://developers.sys-forge.com/studio/api/mcp"
 enabled = true
 
-# Optional fallback if you prefer a Personal Access Token (PAT) generated
-# in Docs Studio Profile Center instead of browser OAuth 2.1 login:
+# Optional fallback if you prefer a Personal Access Token (PAT, prefix zkdx_pat_*)
+# generated in Docs Studio Profile Center -> MCP 接入与令牌:
 # bearer_token_env_var = "ZKDX_DOCS_STUDIO_TOKEN"

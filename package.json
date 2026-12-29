@@ -1,12 +1,13 @@
 {
   "name": "zkdx-agent-plugins",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin repository (Antigravity, Claude Code, Cursor, Gemini CLI, Codex, VS Code)",
   "scripts": {
     "validate": "node scripts/validate-plugins.mjs",
     "test": "node scripts/validate-plugins.mjs",
-    "install:antigravity": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity"
+    "install:antigravity": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity",
+    "uninstall:antigravity": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity -Uninstall"
   }
 }

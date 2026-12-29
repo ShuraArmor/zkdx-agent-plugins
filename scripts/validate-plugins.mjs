@@ -24,8 +24,10 @@ const ANTIGRAVITY_ALLOWED_FIELDS = new Set([
 
 const VALID_LOGO_EXTS = new Set(['.png', '.svg', '.jpg', '.jpeg', '.webp']);
 const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SECRET_LEAK_PATTERNS = [
   /zkdx_pat_[A-Za-z0-9_-]{8,}/,
+  /zkdx_cfm_[A-Za-z0-9_-]{8,}/,
   /sk-[A-Za-z0-9]{20,}/,
   /Authorization:\s*Bearer\s+[A-Za-z0-9._-]{16,}/i,
 ];
@@ -45,7 +47,7 @@ function readJsonStrict(filePath, scope) {
   let raw;
   try {
     raw = fs.readFileSync(filePath, 'utf8');
-  } catch (err) {
+  } catch {
     fail(scope, `Missing file: ${path.relative(REPO_ROOT, filePath)}`);
     return null;
   }
@@ -102,6 +104,23 @@ function walkFiles(dir) {
   return out;
 }
 
+function validateSvgLogo(svgAbsPath, relLogo, scope) {
+  const raw = fs.readFileSync(svgAbsPath, 'utf8');
+  if (!/<svg\b[^>]*>/i.test(raw) || !/<\/svg>/i.test(raw)) {
+    fail(scope, `Logo SVG "${relLogo}" is not a valid <svg> document`);
+    return;
+  }
+  if (!/\bviewBox=["'][^"']+["']/i.test(raw)) {
+    fail(scope, `Logo SVG "${relLogo}" must declare an explicit viewBox for crisp scaling`);
+  }
+  if (/<script\b|\bon[a-z]+\s*=|javascript:|<foreignObject\b/i.test(raw)) {
+    fail(scope, `Logo SVG "${relLogo}" contains disallowed active script/handler/foreignObject content`);
+  }
+  if (/\b(?:href|xlink:href)=["']\s*https?:\/\//i.test(raw)) {
+    fail(scope, `Logo SVG "${relLogo}" must be self-contained with no external http(s) hrefs`);
+  }
+}
+
 function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverUrl', 'httpUrl']) {
   if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
     fail(scope, `${fileRel}: missing server map object`);
@@ -132,6 +151,7 @@ function validateMcpServerMap(mapObj, fileRel, scope, urlKeys = ['url', 'serverU
 function validatePlugin(pluginDirName) {
   const pluginDir = path.join(PLUGINS_ROOT, pluginDirName);
   const scope = pluginDirName;
+  const manifestVersions = [];
 
   if (!KEBAB_CASE_RE.test(pluginDirName)) {
     fail(scope, `Plugin directory name "${pluginDirName}" must be lowercase kebab-case`);
@@ -151,6 +171,13 @@ function validatePlugin(pluginDirName) {
     } else if (manifest.name !== pluginDirName) {
       warn(scope, `plugin.json "name" (${manifest.name}) differs from directory name (${pluginDirName})`);
     }
+    if (manifest.version !== undefined) {
+      if (typeof manifest.version !== 'string' || !SEMVER_RE.test(manifest.version)) {
+        fail(scope, `plugin.json "version" must be valid semver (got "${manifest.version}")`);
+      } else {
+        manifestVersions.push({ file: 'plugin.json', version: manifest.version });
+      }
+    }
     if (typeof manifest.description !== 'string' || manifest.description.trim().length < 10) {
       fail(scope, `plugin.json "description" must be a clear non-empty description`);
     }
@@ -165,6 +192,8 @@ function validatePlugin(pluginDirName) {
         const logoAbs = path.join(pluginDir, manifest.logo);
         if (!fs.existsSync(logoAbs)) {
           fail(scope, `plugin.json "logo" target missing on disk: ${manifest.logo}`);
+        } else if (ext === '.svg') {
+          validateSvgLogo(logoAbs, manifest.logo, scope);
         }
       }
     }
@@ -214,8 +243,13 @@ function validatePlugin(pluginDirName) {
   const claudeManifestPath = path.join(pluginDir, '.claude-plugin', 'plugin.json');
   if (fs.existsSync(claudeManifestPath)) {
     const claudeCfg = readJsonStrict(claudeManifestPath, scope);
-    if (claudeCfg && (!claudeCfg.name || !claudeCfg.description)) {
-      fail(scope, `.claude-plugin/plugin.json must define "name" and "description"`);
+    if (claudeCfg) {
+      if (!claudeCfg.name || !claudeCfg.description) {
+        fail(scope, `.claude-plugin/plugin.json must define "name" and "description"`);
+      }
+      if (claudeCfg.version) {
+        manifestVersions.push({ file: '.claude-plugin/plugin.json', version: claudeCfg.version });
+      }
     }
   }
 
@@ -223,8 +257,13 @@ function validatePlugin(pluginDirName) {
   const cursorManifestPath = path.join(pluginDir, '.cursor-plugin', 'plugin.json');
   if (fs.existsSync(cursorManifestPath)) {
     const cursorCfg = readJsonStrict(cursorManifestPath, scope);
-    if (cursorCfg && (!cursorCfg.name || !cursorCfg.description)) {
-      fail(scope, `.cursor-plugin/plugin.json must define "name" and "description"`);
+    if (cursorCfg) {
+      if (!cursorCfg.name || !cursorCfg.description) {
+        fail(scope, `.cursor-plugin/plugin.json must define "name" and "description"`);
+      }
+      if (cursorCfg.version) {
+        manifestVersions.push({ file: '.cursor-plugin/plugin.json', version: cursorCfg.version });
+      }
     }
   }
 
@@ -235,6 +274,8 @@ function validatePlugin(pluginDirName) {
     if (geminiCfg) {
       if (!geminiCfg.name || !geminiCfg.version) {
         fail(scope, `gemini-extension.json must define "name" and "version"`);
+      } else {
+        manifestVersions.push({ file: 'gemini-extension.json', version: geminiCfg.version });
       }
       if (geminiCfg.contextFileName) {
         const ctxAbs = path.join(pluginDir, geminiCfg.contextFileName);
@@ -244,6 +285,19 @@ function validatePlugin(pluginDirName) {
       }
       if (geminiCfg.mcpServers) {
         validateMcpServerMap(geminiCfg.mcpServers, 'gemini-extension.json', scope, ['httpUrl', 'url']);
+      }
+    }
+  }
+
+  // 6b. Cross-platform version parity check
+  if (manifestVersions.length > 1) {
+    const baseVer = manifestVersions[0].version;
+    for (const entry of manifestVersions.slice(1)) {
+      if (entry.version !== baseVer) {
+        fail(
+          scope,
+          `Version drift: ${entry.file} has "${entry.version}" while ${manifestVersions[0].file} has "${baseVer}"`
+        );
       }
     }
   }
@@ -271,6 +325,7 @@ function validatePlugin(pluginDirName) {
 
   // 8. Antigravity rules/AGENTS.md (MUST NOT contain YAML frontmatter)
   const rulesPath = path.join(pluginDir, 'rules', 'AGENTS.md');
+  let rulesRequiresConfirmationToken = false;
   if (fs.existsSync(rulesPath)) {
     const rulesText = fs.readFileSync(rulesPath, 'utf8').replace(/\r\n/g, '\n');
     if (!rulesText.trim()) {
@@ -279,6 +334,7 @@ function validatePlugin(pluginDirName) {
     if (rulesText.trimStart().startsWith('---\n')) {
       fail(scope, `rules/AGENTS.md must be plain markdown with NO YAML frontmatter`);
     }
+    rulesRequiresConfirmationToken = rulesText.includes('confirmationToken');
   }
 
   // 9. Cursor .cursor/rules/*.mdc (MUST contain YAML frontmatter with description)
@@ -290,6 +346,9 @@ function validatePlugin(pluginDirName) {
       const fm = parseFrontmatter(mdcText);
       if (!fm || !fm.description) {
         fail(scope, `.cursor/rules/${file} must include YAML frontmatter with "description"`);
+      }
+      if (rulesRequiresConfirmationToken && !mdcText.includes('confirmationToken')) {
+        fail(scope, `.cursor/rules/${file} is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
       }
     }
   }
@@ -304,7 +363,8 @@ function validatePlugin(pluginDirName) {
         fail(scope, `skills/${entry.name}/ is missing SKILL.md`);
         continue;
       }
-      const fm = parseFrontmatter(fs.readFileSync(skillFile, 'utf8'));
+      const skillText = fs.readFileSync(skillFile, 'utf8');
+      const fm = parseFrontmatter(skillText);
       if (!fm) {
         fail(scope, `skills/${entry.name}/SKILL.md is missing valid YAML frontmatter`);
         continue;
@@ -314,6 +374,9 @@ function validatePlugin(pluginDirName) {
       }
       if (!fm.description || fm.description === '>-' || fm.description.length < 15) {
         fail(scope, `skills/${entry.name}/SKILL.md frontmatter description is missing or too short`);
+      }
+      if (rulesRequiresConfirmationToken && !skillText.includes('confirmationToken')) {
+        fail(scope, `skills/${entry.name}/SKILL.md is out of sync with rules/AGENTS.md (missing confirmationToken workflow)`);
       }
     }
   }

@@ -15,7 +15,7 @@ description: >-
 
 ## 1. 连接检查与参考资源
 
-1. 开始前先调用 `studio_whoami`，确认当前登录账号、角色（`admin` / `editor`）、认证方式（`oauth` 或 `pat`）和线上版本号（`liveRelease`）。
+1. 开始前先调用 `studio_whoami`，确认当前登录账号、角色（`owner` / `admin` / `editor`）、认证方式（`oauth` 或 `pat`）和线上版本号（`liveRelease`）。
 2. 若返回 `401 Unauthorized`：服务端通过 `oidc-provider`（发行方 `/studio/oidc`）提供浏览器 OAuth 2.1 + PKCE S256 登录，改密或停用账号后会立即吊销已有授权。请提示用户在插件管理页「账号」标签页退出并重新登录，或前往 Docs Studio 右上角头像 → **个人中心 → MCP 接入与令牌** 生成个人令牌（`zkdx_pat_*`）。
 3. 需要确认组件语法或当前站点目录时，调用 `docs_get_authoring_guide` 或读取以下只读资源：
    - `docs://authoring-guide` — 合法 MDX 组件写法、拦截规则与当前站点栏目/分组列表
@@ -79,7 +79,7 @@ description: >-
 
 ## 6. 管理员高危操作与二次确认（`confirmationToken`）
 
-仅当 `studio_whoami` 返回 `role === "admin"` 时，才可调用以下 6 个会影响线上站点的操作（`reviews_decide_request` 的 `reject` 分支无需二次确认，但需要填写 `comment`）：
+仅当 `studio_whoami` 返回 `role` 为 `owner` 或 `admin`（即 `permissions.directPublish === true`）时，才可调用以下 6 个会影响线上站点的操作（`reviews_decide_request` 的 `reject` 分支无需二次确认，但需要填写 `comment`）：
 
 - `docs_publish_direct` — 跳过审核直接构建并发布到线上（支持在 `newPages` 中顺带建新栏目/分组）
 - `docs_delete_page` — 删除页面并重新构建线上站点（预检会列出受影响的反向链接 `backlinks`，保留空栏目与空分组）

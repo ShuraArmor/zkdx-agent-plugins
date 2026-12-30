@@ -1,6 +1,6 @@
 {
   "name": "zkdx-docs-studio",
-  "version": "2.0.0-beta.5",
+  "version": "2.0.0-beta.6",
   "description": "[Beta] 连接沌序科技 Docs Studio，通过 OAuth 登录读写开发者文档、管理目录、校验 MDX 格式并提交审核或发布。",
   "author": {
     "name": "Chaos & Order (沌序科技)",

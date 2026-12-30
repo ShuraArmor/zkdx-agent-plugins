@@ -1,12 +1,12 @@
-# 沌序科技 Docs Studio (`zkdx-docs-studio` · `v2.0.0-beta.5`)
+# 沌序科技 Docs Studio (`zkdx-docs-studio` · `v2.0.0-beta.6`)
 
-> 当前为 Beta 版本（`2.0.0-beta.5`），对应 Docs Studio MCP Server `v2.1`（22 个工具、2 项只读资源）。
+> 当前为 Beta 版本（`2.0.0-beta.6`），对应 Docs Studio MCP Server `v2.1`（22 个工具、2 项只读资源）。
 
 本插件将 [沌序科技 Docs Studio](https://developers.sys-forge.com/studio/) 的远程 Streamable HTTP MCP、文档写作 Skill、使用规则与图标打包在一起，支持在常用 AI 编程工具中直接连接并维护开发者文档。
 
 ## 主要功能
 
-- **OAuth 2.1（OIDC）登录**：通过 RFC 9728 / RFC 8414 / RFC 7591 自动发现 `/studio/oidc`（由 `oidc-provider` 提供），使用浏览器完成 PKCE S256 授权；修改密码或停用账号后会立即吊销已有授权。
+- **OAuth 2.1（OIDC）登录与三级权限继承**：通过 RFC 9728 / RFC 8414 / RFC 7591 自动发现 `/studio/oidc`（由 `oidc-provider` 提供），使用浏览器完成 PKCE S256 授权；修改密码、停用账号或被强制下线后会立即吊销已有授权。授权令牌直接继承账号角色边界：`owner`（唯一超级管理员）与 `admin`（管理员）可执行直发、审核、删页、回滚与站点配置，`editor`（编辑者）仅限草稿与提审，未提交草稿严格仅作者本人可见。
 - **文档与三层目录操作**：
   - `docs_list_pages`、`docs_search`、`docs_read_page`、`docs_page_history`：查询目录树、全文搜索、读取正文与历史版本。
   - `docs_manage_hierarchy`：按草稿或发布模式管理顶栏栏目、次级目录分组与页面位置/排序/元数据。

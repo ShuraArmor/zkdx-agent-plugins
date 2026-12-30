@@ -6,7 +6,7 @@
 
 | 插件 ID | 名称 | 版本 | 说明 | MCP 地址 |
 | --- | --- | --- | --- | --- |
-| [`zkdx-docs-studio`](./plugins/zkdx-docs-studio/) | 沌序科技 Docs Studio (Beta) | `2.0.0-beta.5` | 通过 OAuth 2.1（OIDC）连接 Docs Studio 远程 MCP（22 个工具、2 项只读资源），用于读写开发者文档、调整三层目录、校验 MDX 格式、查看历史与反馈，以及提审或二次确认发布 | https://developers.sys-forge.com/studio/api/mcp |
+| [`zkdx-docs-studio`](./plugins/zkdx-docs-studio/) | 沌序科技 Docs Studio (Beta) | `2.0.0-beta.6` | 通过 OAuth 2.1（OIDC）连接 Docs Studio 远程 MCP（22 个工具、2 项只读资源），按 `owner` / `admin` / `editor` 三级角色读写开发者文档、调整三层目录、校验 MDX 格式、查看历史与反馈，以及提审或二次确认发布 | https://developers.sys-forge.com/studio/api/mcp |
 
 ## 支持的平台
 

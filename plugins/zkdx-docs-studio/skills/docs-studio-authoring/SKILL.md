@@ -11,11 +11,11 @@ description: >-
 
 # 沌序科技 Docs Studio v2.1 文档编辑与发布流程
 
-本技能通过 Docs Studio 远程 Streamable HTTP MCP（`https://developers.sys-forge.com/studio/api/mcp`，协议版本 `2025-11-25` ~ `2024-11-05`，提供 22 个工具和 2 项只读资源），处理开发者文档的检索、目录调整、MDX 编写、历史对比、媒体与反馈查询、草稿提审以及管理员发布。
+本技能通过 Docs Studio 远程 Streamable HTTP MCP（`https://developers.sys-forge.com/studio/api/mcp`，协议版本 `2025-11-25` ~ `2024-11-05`，提供 22 个工具和 2 项只读资源），处理开发者文档的检索、目录调整、MDX 编写、历史对比、媒体与反馈查询、草稿提审以及审核发布。
 
 ## 1. 连接检查与参考资源
 
-1. 开始前先调用 `studio_whoami`，确认当前登录账号、角色（`owner` / `admin` / `editor`）、认证方式（`oauth` 或 `pat`）和线上版本号（`liveRelease`）。
+1. 开始前先调用 `studio_whoami`，确认当前登录账号、角色（`owner` 唯一超级管理员 / `admin` 管理员 / `editor` 编辑者）、认证方式（`oauth` 或 `pat`）和线上版本号（`liveRelease`）。其中 `owner` 与 `admin` 在文档与站点管理上权限一致（`permissions.directPublish === true`）；成员与角色治理（如授予/撤销管理员）仅在网页工作台完成，不通过 MCP 开放。
 2. 若返回 `401 Unauthorized`：服务端通过 `oidc-provider`（发行方 `/studio/oidc`）提供浏览器 OAuth 2.1 + PKCE S256 登录，改密或停用账号后会立即吊销已有授权。请提示用户在插件管理页「账号」标签页退出并重新登录，或前往 Docs Studio 右上角头像 → **个人中心 → MCP 接入与令牌** 生成个人令牌（`zkdx_pat_*`）。
 3. 需要确认组件语法或当前站点目录时，调用 `docs_get_authoring_guide` 或读取以下只读资源：
    - `docs://authoring-guide` — 合法 MDX 组件写法、拦截规则与当前站点栏目/分组列表
@@ -36,7 +36,7 @@ description: >-
   - 顶栏栏目：`add_section`、`rename_section`、`reorder_section`、`set_section_index`、`delete_section`（仅限空栏目）
   - 次级分组：`add_group`、`rename_group`、`reorder_group`、`delete_group`（仅限空分组）
   - 页面组织与元数据：`rename_page`、`move_page`、`reorder_page`、`update_page_meta`（改标题、摘要、关键词或 `status`）
-  - `mode: "draft"` 所有角色可用，传 `requestId` 可合并进已有草稿并保留已有正文修改；`mode: "publish"` 仅管理员可用，须经过 `confirmationToken` 二次确认。
+  - `mode: "draft"` 所有角色可用，传 `requestId` 可合并进已有草稿并保留已有正文修改；`mode: "publish"` 仅 `owner` / `admin` 可用，须经过 `confirmationToken` 二次确认。
 - 删除某栏目或分组下唯一页面时，服务端会保留对应的空栏目与空分组，不会连带清空目录。首页 `/` 与 `/swarmbrain` 受系统保护，不可删除或下架。
 
 ## 3. 日常编辑、校验与提审（所有角色）
@@ -54,8 +54,8 @@ description: >-
 ## 4. 媒体库、读者反馈与审计日志
 
 - `media_list`：按 `query`、`source`、`kind`、`unusedOnly` 检索媒体文件，并查看哪些文档引用了该素材。
-- `feedback_manage`：`action="list"` 查看读者评价与反馈；管理员可通过 `action="update"` 修改状态（`open` / `in_progress` / `resolved` / `dismissed`）并填写 `adminNote`。
-- `audit_list`：分页查看操作记录（管理员可按成员、动作、关键词筛选全团队，编辑者只看到自己的记录）。
+- `feedback_manage`：`action="list"` 查看读者评价与反馈；`owner` / `admin` 可通过 `action="update"` 修改状态（`open` / `in_progress` / `resolved` / `dismissed`）并填写 `adminNote`。
+- `audit_list`：分页查看操作记录（`owner` / `admin` 可按成员、动作、关键词筛选全团队，`editor` 只看到自己的记录）。
 
 ## 5. MDX 组件与样式约束
 
@@ -77,7 +77,7 @@ description: >-
 - **允许的内联与视频标签**：`<video src="/media/studio/xxx.mp4" controls playsInline width="100%" />`、`<kbd>`、`<br />`、`<sub>`/`<sup>`、`<details>`/`<summary>`（同样不能带 `style`/`className`）。
 - 代码块和 `<CodeTabs>` 保持规范缩进，代码开头不要留空行。
 
-## 6. 管理员高危操作与二次确认（`confirmationToken`）
+## 6. 超管 / 管理员高危操作与二次确认（`confirmationToken`）
 
 仅当 `studio_whoami` 返回 `role` 为 `owner` 或 `admin`（即 `permissions.directPublish === true`）时，才可调用以下 6 个会影响线上站点的操作（`reviews_decide_request` 的 `reject` 分支无需二次确认，但需要填写 `comment`）：
 

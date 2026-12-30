@@ -1,6 +1,6 @@
 {
   "name": "zkdx-agent-plugins",
-  "version": "2.0.0-beta.5",
+  "version": "2.0.0-beta.6",
   "private": true,
   "type": "module",
   "description": "Multi-platform AI agent plugins for Chaos & Order (沌序科技) Docs Studio.",

@@ -1,6 +1,6 @@
 {
   "name": "zkdx-docs-studio",
-  "version": "2.0.0-beta.5",
+  "version": "2.0.0-beta.6",
   "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP and authoring skill for Qwen Code CLI.",
   "contextFileName": "rules/AGENTS.md",
   "skills": [

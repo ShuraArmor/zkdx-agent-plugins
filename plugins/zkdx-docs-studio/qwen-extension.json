@@ -1,7 +1,7 @@
 {
   "name": "zkdx-docs-studio",
   "version": "2.0.0-beta.5",
-  "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP (22 tools) & authoring extension for Qwen Code CLI (OIDC OAuth 2.1, 3-layer hierarchy CRUD, MDX style-lock validation, confirmationToken two-step high-risk guard).",
+  "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP and authoring skill for Qwen Code CLI.",
   "contextFileName": "rules/AGENTS.md",
   "skills": [
     "skills/docs-studio-authoring"

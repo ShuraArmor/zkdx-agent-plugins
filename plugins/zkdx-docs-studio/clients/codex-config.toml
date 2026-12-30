@@ -1,16 +1,15 @@
-# OpenAI Codex — 方式 1（推荐：原生 Codex 插件与集市安装，自动包含 Skill + Remote OAuth MCP + 图标）
+# OpenAI Codex — 方式 1（推荐：通过插件市场安装，包含 Skill、远程 OAuth MCP 和图标）
 #   codex plugin marketplace add ShuraArmor/zkdx-agent-plugins
 #   codex plugin add zkdx-docs-studio@zkdx-agent-plugins
 #
-# OpenAI Codex — 方式 2（仅独立配置 Remote MCP，追加到 ~/.codex/config.toml 后执行登录）:
+# OpenAI Codex — 方式 2（仅配置远程 MCP，追加到 ~/.codex/config.toml 后登录）
 #   codex mcp login zkdx_docs_studio
-# Docs Studio uses OpenID-certified oidc-provider (/studio/oidc) for OAuth 2.1 + PKCE S256.
+# Docs Studio uses oidc-provider (/studio/oidc) for OAuth 2.1 + PKCE S256.
 
 [mcp_servers.zkdx_docs_studio]
 url = "https://developers.sys-forge.com/studio/api/mcp"
 oauth_resource = "https://developers.sys-forge.com/studio/api/mcp"
 enabled = true
 
-# Optional fallback if you prefer a Personal Access Token (PAT, prefix zkdx_pat_*)
-# generated in Docs Studio Profile Center -> MCP 接入与令牌:
+# 如需改用个人令牌（PAT，前缀 zkdx_pat_*），可在 Docs Studio「个人中心 -> MCP 接入与令牌」生成：
 # bearer_token_env_var = "ZKDX_DOCS_STUDIO_TOKEN"

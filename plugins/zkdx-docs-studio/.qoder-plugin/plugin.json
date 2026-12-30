@@ -2,7 +2,7 @@
   "name": "zkdx-docs-studio",
   "displayName": "沌序科技 Docs Studio (Beta)",
   "version": "2.0.0-beta.5",
-  "description": "[Beta] 接入沌序科技 Docs Studio 远程 MCP（22 工具）：支持 OAuth 2.1 登录、三层目录增删改排、全套 10 类 MDX 原语严格风格锁校验及 confirmationToken 二段确认发布。",
+  "description": "[Beta] 连接沌序科技 Docs Studio，通过 OAuth 登录读写开发者文档、管理目录、校验 MDX 格式并提交审核或发布。",
   "author": {
     "name": "Chaos & Order (沌序科技)",
     "url": "https://developers.sys-forge.com"

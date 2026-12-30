@@ -1,3 +1,3 @@
 interface:
   display_name: "Docs Studio Authoring"
-  short_description: "编辑三层目录 MDX 文档、校验设计系统风格锁并执行二段确认发布"
+  short_description: "编辑沌序科技开发者文档、管理目录、校验 MDX 并提交发布"

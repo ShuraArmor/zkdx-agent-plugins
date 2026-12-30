@@ -1,7 +1,7 @@
 {
   "name": "zkdx-agent-plugins",
   "interface": {
-    "displayName": "沌序科技官方插件集市 (Chaos & Order)"
+    "displayName": "沌序科技插件库 (Chaos & Order)"
   },
   "plugins": [
     {

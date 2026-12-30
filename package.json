@@ -3,7 +3,7 @@
   "version": "2.0.0-beta.5",
   "private": true,
   "type": "module",
-  "description": "Chaos & Order (沌序科技) multi-platform AI agent plugin marketplace covering 20+ platforms (Antigravity, Claude Code, Codex, Cursor, Copilot, Gemini CLI, ZCode, Trae, Qoder, Qwen Code, CodeBuddy, Kimi Code, Comate, Windsurf, OpenCode, Cline, Kiro, OpenClaw, Zed, Goose, Junie)",
+  "description": "Multi-platform AI agent plugins for Chaos & Order (沌序科技) Docs Studio.",
   "repository": {
     "type": "git",
     "url": "https://github.com/ShuraArmor/zkdx-agent-plugins.git"

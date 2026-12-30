@@ -26,15 +26,17 @@
 
 ## 安装方式
 
+> 以下命令直接从本 GitHub 仓库自建市场拉取安装，未提交也无需依赖官方应用商店审核。
+
 ### Claude Code
 
 ```bash
-# 在会话内安装
-/plugin install zkdx-docs-studio --marketplace ShuraArmor/zkdx-agent-plugins
+# 方式 1：在终端通过 CLI 单行安装（自动添加本仓库市场并安装）
+claude plugin install zkdx-docs-studio --marketplace ShuraArmor/zkdx-agent-plugins
 
-# 或通过 CLI 安装
-claude plugin marketplace add ShuraArmor/zkdx-agent-plugins
-claude plugin install zkdx-docs-studio@zkdx-agent-plugins
+# 方式 2：在 Claude Code 交互会话内分两步安装
+/plugin marketplace add ShuraArmor/zkdx-agent-plugins
+/plugin install zkdx-docs-studio@zkdx-agent-plugins
 ```
 
 ### OpenAI Codex
@@ -43,6 +45,13 @@ claude plugin install zkdx-docs-studio@zkdx-agent-plugins
 codex plugin marketplace add ShuraArmor/zkdx-agent-plugins
 codex plugin add zkdx-docs-studio@zkdx-agent-plugins
 codex mcp login zkdx-docs-studio
+```
+
+### 智谱 ZCode
+
+```bash
+zcode plugins marketplace add ShuraArmor/zkdx-agent-plugins
+zcode plugins install zkdx-docs-studio@zkdx-agent-plugins
 ```
 
 ### 通过安装脚本（自动识别本机已装平台）

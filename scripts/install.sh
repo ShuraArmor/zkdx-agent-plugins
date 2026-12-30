@@ -105,28 +105,30 @@ sync_rule() {
 
 detect_targets() {
   local out=()
-  [[ -d "${HOME}/.gemini/config" ]] || command -v agy >/dev/null 2>&1 && out+=(antigravity) || true
-  command -v claude >/dev/null 2>&1 || [[ -d "${HOME}/.claude" ]] && out+=(claude) || true
-  command -v codex >/dev/null 2>&1 || [[ -d "${HOME}/.codex" ]] && out+=(codex) || true
-  [[ -d "${HOME}/.cursor" ]] && out+=(cursor) || true
-  command -v gemini >/dev/null 2>&1 && out+=(gemini) || true
-  command -v zcode >/dev/null 2>&1 || [[ -d "${HOME}/.zcode" ]] && out+=(zcode) || true
-  [[ -d "${HOME}/.trae" ]] && out+=(trae) || true
-  [[ -d "${HOME}/.qoder" ]] && out+=(qoder) || true
-  command -v qwen >/dev/null 2>&1 || [[ -d "${HOME}/.qwen" ]] && out+=(qwen) || true
-  [[ -d "${HOME}/.codebuddy" ]] && out+=(codebuddy) || true
-  command -v kimi >/dev/null 2>&1 || [[ -d "${HOME}/.kimi-code" ]] && out+=(kimi) || true
-  [[ -d "${HOME}/.comate" ]] && out+=(comate) || true
-  [[ -d "${HOME}/.codeium/windsurf" ]] && out+=(windsurf) || true
-  command -v opencode >/dev/null 2>&1 || [[ -d "${HOME}/.config/opencode" ]] && out+=(opencode) || true
-  [[ -d "${HOME}/.cline" ]] && out+=(cline) || true
-  [[ -d "${HOME}/.kiro" ]] && out+=(kiro) || true
-  command -v openclaw >/dev/null 2>&1 || [[ -d "${HOME}/.openclaw" ]] && out+=(openclaw) || true
-  [[ -d "${HOME}/.config/zed" ]] && out+=(zed) || true
-  [[ -d "${HOME}/.config/goose" ]] && out+=(goose) || true
-  [[ -d "${HOME}/.junie" ]] && out+=(junie) || true
-  [[ -n "${WORKSPACE}" ]] && out+=(vscode) || true
-  printf '%s\n' "${out[@]}"
+  if [[ -d "${HOME}/.gemini/config" ]] || command -v agy >/dev/null 2>&1; then out+=(antigravity); fi
+  if command -v claude >/dev/null 2>&1 || [[ -d "${HOME}/.claude" ]]; then out+=(claude); fi
+  if command -v codex >/dev/null 2>&1 || [[ -d "${HOME}/.codex" ]]; then out+=(codex); fi
+  if [[ -d "${HOME}/.cursor" ]]; then out+=(cursor); fi
+  if command -v gemini >/dev/null 2>&1; then out+=(gemini); fi
+  if command -v zcode >/dev/null 2>&1 || [[ -d "${HOME}/.zcode" ]]; then out+=(zcode); fi
+  if [[ -d "${HOME}/.trae" ]]; then out+=(trae); fi
+  if [[ -d "${HOME}/.qoder" ]]; then out+=(qoder); fi
+  if command -v qwen >/dev/null 2>&1 || [[ -d "${HOME}/.qwen" ]]; then out+=(qwen); fi
+  if [[ -d "${HOME}/.codebuddy" ]]; then out+=(codebuddy); fi
+  if command -v kimi >/dev/null 2>&1 || [[ -d "${HOME}/.kimi-code" ]]; then out+=(kimi); fi
+  if [[ -d "${HOME}/.comate" ]]; then out+=(comate); fi
+  if [[ -d "${HOME}/.codeium/windsurf" ]]; then out+=(windsurf); fi
+  if command -v opencode >/dev/null 2>&1 || [[ -d "${HOME}/.config/opencode" ]]; then out+=(opencode); fi
+  if [[ -d "${HOME}/.cline" ]]; then out+=(cline); fi
+  if [[ -d "${HOME}/.kiro" ]]; then out+=(kiro); fi
+  if command -v openclaw >/dev/null 2>&1 || [[ -d "${HOME}/.openclaw" ]]; then out+=(openclaw); fi
+  if [[ -d "${HOME}/.config/zed" ]]; then out+=(zed); fi
+  if [[ -d "${HOME}/.config/goose" ]]; then out+=(goose); fi
+  if [[ -d "${HOME}/.junie" ]]; then out+=(junie); fi
+  if [[ -n "${WORKSPACE}" ]]; then out+=(vscode); fi
+  if [[ ${#out[@]} -gt 0 ]]; then
+    printf '%s\n' "${out[@]}"
+  fi
 }
 
 install_target() {
@@ -152,7 +154,9 @@ install_target() {
       rm -rf "${dest}"
       mkdir -p "${dest}"
       for item in plugin.json mcp_config.json hooks.json README.md assets rules skills agents; do
-        [[ -e "${PLUGIN_SRC}/${item}" ]] && cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        if [[ -e "${PLUGIN_SRC}/${item}" ]]; then
+          cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        fi
       done
       echo "[antigravity] Installed '${PLUGIN}' to: ${dest}"
       echo "  Next: Open Antigravity Plugins Manager -> '${PLUGIN}' -> Sign in / Connect via OAuth 2.1."
@@ -167,6 +171,7 @@ install_target() {
         fi
         claude plugin marketplace add "${REPO_ROOT}" || claude plugin marketplace update "${marketplace}"
         claude plugin install "${selector}"
+        claude plugin update "${selector}" >/dev/null 2>&1 || true
         echo "[claude] Installed '${selector}' (SKILL.md + remote OIDC MCP)."
         return
       fi
@@ -208,7 +213,9 @@ EOF
       local base="${WORKSPACE:-${HOME}}"
       merge_json_path "${base}/.cursor/mcp.json" "mcpServers" "${PLUGIN_SRC}/clients/cursor-mcp.json" "${mode}"
       sync_skills "${base}/.cursor/skills" "${smode}"
-      [[ -n "${WORKSPACE}" ]] && sync_rule "${PLUGIN_SRC}/.cursor/rules/docs-studio.mdc" "${WORKSPACE}/.cursor/rules/docs-studio.mdc" "${smode}"
+      if [[ -n "${WORKSPACE}" ]]; then
+        sync_rule "${PLUGIN_SRC}/.cursor/rules/docs-studio.mdc" "${WORKSPACE}/.cursor/rules/docs-studio.mdc" "${smode}"
+      fi
       echo "[cursor] ${smode}d '${PLUGIN}' in ${base}/.cursor"
       ;;
 
@@ -231,12 +238,24 @@ EOF
       ;;
 
     zcode)
+      if command -v zcode >/dev/null 2>&1 && [[ -z "${WORKSPACE}" ]]; then
+        if [[ "${UNINSTALL}" == "1" ]]; then
+          zcode plugins uninstall "${selector}"
+          echo "[zcode] Uninstalled '${selector}'"
+          return
+        fi
+        zcode plugins marketplace add "${REPO_ROOT}" || true
+        zcode plugins install "${selector}" || zcode plugins update "${selector}"
+        echo "[zcode] Installed native plugin '${selector}' (SKILL.md + remote OIDC MCP)."
+        return
+      fi
       local base="${WORKSPACE:-${HOME}}"
-      local mcp_file="${HOME}/.zcode/cli/setting.json"
-      [[ -n "${WORKSPACE}" ]] && mcp_file="${WORKSPACE}/.mcp.json"
-      merge_json_path "${mcp_file}" "mcpServers" "${PLUGIN_SRC}/clients/zcode-mcp.json" "${mode}"
+      local mcp_file="${HOME}/.zcode/cli/config.json"
+      if [[ -n "${WORKSPACE}" ]]; then
+        mcp_file="${WORKSPACE}/.zcode/config.json"
+      fi
+      merge_json_path "${mcp_file}" "mcp.servers" "${PLUGIN_SRC}/clients/zcode-mcp.json" "${mode}"
       sync_skills "${base}/.zcode/skills" "${smode}"
-      sync_rule "${PLUGIN_SRC}/.zcode/rules.md" "${base}/.zcode/rules.md" "${smode}"
       echo "[zcode] ${smode}d '${PLUGIN}' in ${mcp_file}"
       ;;
 
@@ -295,10 +314,14 @@ EOF
 
     windsurf)
       local skills_dir="${HOME}/.codeium/windsurf/skills"
-      [[ -n "${WORKSPACE}" ]] && skills_dir="${WORKSPACE}/.windsurf/skills"
+      if [[ -n "${WORKSPACE}" ]]; then
+        skills_dir="${WORKSPACE}/.windsurf/skills"
+      fi
       merge_json_path "${HOME}/.codeium/windsurf/mcp_config.json" "mcpServers" "${PLUGIN_SRC}/clients/windsurf-mcp.json" "${mode}"
       sync_skills "${skills_dir}" "${smode}"
-      [[ -n "${WORKSPACE}" ]] && sync_rule "${PLUGIN_SRC}/.windsurf/rules/docs-studio.md" "${WORKSPACE}/.windsurf/rules/docs-studio.md" "${smode}"
+      if [[ -n "${WORKSPACE}" ]]; then
+        sync_rule "${PLUGIN_SRC}/.windsurf/rules/docs-studio.md" "${WORKSPACE}/.windsurf/rules/docs-studio.md" "${smode}"
+      fi
       echo "[windsurf] ${smode}d '${PLUGIN}' in ${HOME}/.codeium/windsurf/mcp_config.json"
       ;;
 
@@ -318,7 +341,9 @@ EOF
       local base="${WORKSPACE:-${HOME}}"
       merge_json_path "${HOME}/.cline/data/settings/cline_mcp_settings.json" "mcpServers" "${PLUGIN_SRC}/clients/cline-mcp.json" "${mode}"
       sync_skills "${base}/.cline/skills" "${smode}"
-      [[ -n "${WORKSPACE}" ]] && sync_rule "${agents_rule}" "${WORKSPACE}/.clinerules/zkdx-docs-studio.md" "${smode}"
+      if [[ -n "${WORKSPACE}" ]]; then
+        sync_rule "${agents_rule}" "${WORKSPACE}/.clinerules/zkdx-docs-studio.md" "${smode}"
+      fi
       echo "[cline] ${smode}d '${PLUGIN}' in ${HOME}/.cline/data/settings/cline_mcp_settings.json"
       ;;
 
@@ -341,7 +366,9 @@ EOF
       rm -rf "${dest}"
       mkdir -p "${dest}"
       for item in POWER.md mcp.json skills rules assets README.md; do
-        [[ -e "${PLUGIN_SRC}/${item}" ]] && cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        if [[ -e "${PLUGIN_SRC}/${item}" ]]; then
+          cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        fi
       done
       echo "[kiro] Installed Kiro Power to ${dest}"
       ;;
@@ -357,7 +384,9 @@ EOF
       rm -rf "${dest}"
       mkdir -p "${dest}"
       for item in openclaw.plugin.json skills rules assets README.md; do
-        [[ -e "${PLUGIN_SRC}/${item}" ]] && cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        if [[ -e "${PLUGIN_SRC}/${item}" ]]; then
+          cp -R "${PLUGIN_SRC}/${item}" "${dest}/"
+        fi
       done
       echo "[openclaw] Installed plugin to ${dest} and merged MCP into ${HOME}/.openclaw/openclaw.json"
       ;;
@@ -432,7 +461,12 @@ EOF
 }
 
 if [[ "${TARGET}" == "auto" ]]; then
-  mapfile -t detected < <(detect_targets)
+  detected=()
+  while IFS= read -r line; do
+    if [[ -n "${line}" ]]; then
+      detected+=("${line}")
+    fi
+  done < <(detect_targets)
   if [[ ${#detected[@]} -eq 0 ]]; then
     echo "[auto] No known AI agent platform directories/CLIs detected."
     echo "  Run with --target <platform> (e.g. antigravity, claude, codex, cursor, zcode, trae, opencode)."
@@ -444,7 +478,9 @@ if [[ "${TARGET}" == "auto" ]]; then
   done
 elif [[ "${TARGET}" == "all" ]]; then
   targets=(antigravity claude codex cursor gemini zcode trae qoder qwen codebuddy kimi comate windsurf opencode cline kiro openclaw zed goose junie)
-  [[ -n "${WORKSPACE}" ]] && targets+=(vscode roo)
+  if [[ -n "${WORKSPACE}" ]]; then
+    targets+=(vscode roo)
+  fi
   for p in "${targets[@]}"; do
     install_target "${p}"
   done

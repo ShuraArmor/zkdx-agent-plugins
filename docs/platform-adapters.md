@@ -47,7 +47,7 @@
 
 | 平台 | 插件清单 | MCP 配置文件与字段 | 规则与技能路径 |
 | --- | --- | --- | --- |
-| **智谱 ZCode** | `.zcode-plugin/plugin.json` | `.mcp.json` / `~/.zcode/cli/setting.json`（`type: "streamable-http"`） | `.zcode/rules.md`、`.zcode/skills/` |
+| **智谱 ZCode** | `.zcode-plugin/plugin.json`（支持原生 `zcode plugins install`） | `.mcp.json` / `~/.zcode/cli/config.json`（`mcp.servers`, `type: "streamable-http"`） | `~/.zcode/AGENTS.md`、`.zcode/skills/` |
 | **字节 Trae** | — | `.trae/mcp.json`（`mcpServers.<id>.url`） | `.trae/rules/`、`.trae/skills/` |
 | **阿里 Qoder** | `.qoder-plugin/plugin.json` | `.qoder/mcp.json`（`mcpServers.<id>.url`） | `.qoder/rules/`、`.qoder/skills/` |
 | **阿里 Qwen Code CLI** | `qwen-extension.json` | `~/.qwen/settings.json`（`mcpServers.<id>.httpUrl`） | `rules/AGENTS.md`、`.qwen/skills/` |

@@ -221,6 +221,8 @@ function Invoke-PlatformTarget {
         if ($LASTEXITCODE -ne 0) { & claude plugin marketplace update $marketplaceName }
         & claude plugin install $pluginSelector
         if ($LASTEXITCODE -ne 0) { throw "claude plugin install failed (exit $LASTEXITCODE)" }
+        & claude plugin update $pluginSelector | Out-Null
+        $global:LASTEXITCODE = 0
         Write-Host "[claude] Installed '${pluginSelector}' (SKILL.md + remote OIDC MCP)." -ForegroundColor Green
         Write-Host "  Next: Launch 'claude' -> run '/mcp' to authorize via OAuth 2.1, then '/${Plugin}:docs-studio-authoring'."
         return
@@ -316,24 +318,43 @@ function Invoke-PlatformTarget {
     }
 
     'zcode' {
-      $baseDir = if ($Workspace) { $Workspace } else { $env:USERPROFILE }
-      $mcpFile = if ($Workspace) { Join-Path $Workspace '.mcp.json' } else { Join-Path $env:USERPROFILE '.zcode\cli\setting.json' }
-      $skillsDir = Join-Path $baseDir '.zcode\skills'
-      $ruleDst = Join-Path $baseDir '.zcode\rules.md'
-      $snippetFile = Join-Path $PluginSrc 'clients\zcode-mcp.json'
-      if ($Uninstall) {
-        Merge-JsonPathMap -TargetFile $mcpFile -KeyPath @('mcpServers') -SnippetFile $snippetFile -Remove
-        Sync-PluginSkills -SkillsDestRoot $skillsDir -Remove
-        Sync-RuleFile -DestFile $ruleDst -Remove
-        Write-Host "[zcode] Removed '$Plugin' from $mcpFile and $baseDir\.zcode" -ForegroundColor Yellow
+      $zcodeCmd = Get-Command zcode -ErrorAction SilentlyContinue
+      if ($zcodeCmd -and -not $Workspace) {
+        if ($Uninstall) {
+          & zcode plugins uninstall $pluginSelector
+          if ($LASTEXITCODE -ne 0) { throw "zcode plugins uninstall failed (exit $LASTEXITCODE)" }
+          Write-Host "[zcode] Uninstalled '$pluginSelector'." -ForegroundColor Yellow
+          return
+        }
+        & zcode plugins marketplace add $RepoRoot
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "[zcode] Marketplace '$marketplaceName' already registered; continuing..." -ForegroundColor DarkYellow
+        }
+        & zcode plugins install $pluginSelector
+        if ($LASTEXITCODE -ne 0) {
+          & zcode plugins update $pluginSelector
+          if ($LASTEXITCODE -ne 0) { throw "zcode plugins install/update failed (exit $LASTEXITCODE)" }
+        }
+        Write-Host "[zcode] Installed native plugin '${pluginSelector}' (SKILL.md + remote OIDC MCP)." -ForegroundColor Green
+        Write-Host "  Next: Open ZCode -> run '/mcp' to authorize zkdx-docs-studio via OAuth 2.1."
         return
       }
-      Merge-JsonPathMap -TargetFile $mcpFile -KeyPath @('mcpServers') -SnippetFile $snippetFile
+      $baseDir = if ($Workspace) { $Workspace } else { $env:USERPROFILE }
+      $mcpFile = if ($Workspace) { Join-Path $Workspace '.zcode\config.json' } else { Join-Path $env:USERPROFILE '.zcode\cli\config.json' }
+      $skillsDir = Join-Path $baseDir '.zcode\skills'
+      $snippetFile = Join-Path $PluginSrc 'clients\zcode-mcp.json'
+      if ($Uninstall) {
+        Merge-JsonPathMap -TargetFile $mcpFile -KeyPath @('mcp', 'servers') -SnippetFile $snippetFile -Remove
+        Sync-PluginSkills -SkillsDestRoot $skillsDir -Remove
+        Write-Host "[zcode] Removed '$Plugin' from $mcpFile and $skillsDir" -ForegroundColor Yellow
+        return
+      }
+      Merge-JsonPathMap -TargetFile $mcpFile -KeyPath @('mcp', 'servers') -SnippetFile $snippetFile
       Sync-PluginSkills -SkillsDestRoot $skillsDir
-      Sync-RuleFile -SourceFile (Join-Path $PluginSrc '.zcode\rules.md') -DestFile $ruleDst
-      Write-Host "[zcode] Installed ZCode MCP + Skills + Rules into: $mcpFile" -ForegroundColor Green
-      Write-Host "  Next: Open ZCode MCP panel -> click 'Open authorization' on zkdx-docs-studio (OAuth 2.1)."
-      Write-Host "  Native plugin bundle also ready at: $PluginSrc (.zcode-plugin/plugin.json)"
+      Write-Host "[zcode] Merged MCP (mcp.servers) into $mcpFile and Skills into $skillsDir" -ForegroundColor Green
+      Write-Host "  Tip: ZCode CLI also supports native marketplace install:"
+      Write-Host "    zcode plugins marketplace add ShuraArmor/zkdx-agent-plugins"
+      Write-Host "    zcode plugins install $pluginSelector"
     }
 
     'trae' {

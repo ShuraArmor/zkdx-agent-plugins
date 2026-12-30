@@ -371,10 +371,13 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
   if (fs.existsSync(openclawPath)) {
     const cfg = readJsonStrict(openclawPath, scope);
     if (cfg) {
-      if (!cfg.name || !cfg.version || !cfg.description) {
-        fail(scope, `openclaw.plugin.json must define "name", "version", and "description"`);
+      if (!cfg.id || !cfg.name || !cfg.version || !cfg.description) {
+        fail(scope, `openclaw.plugin.json must define "id", "name", "version", and "description"`);
       } else {
         manifestVersions.push({ file: 'openclaw.plugin.json', version: cfg.version });
+      }
+      if (!cfg.configSchema || cfg.configSchema.type !== 'object') {
+        fail(scope, `openclaw.plugin.json must define an object "configSchema"`);
       }
       if (cfg.mcpServers) validateMcpServerMap(cfg.mcpServers, 'openclaw.plugin.json', scope, ['url']);
     }
@@ -411,7 +414,7 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
   const jsonClientChecks = [
     { file: 'clients/cursor-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
     { file: 'clients/vscode-mcp.json', path: ['servers'], urlKeys: ['url'], requiredType: 'http' },
-    { file: 'clients/zcode-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamable-http' },
+    { file: 'clients/zcode-mcp.json', path: ['mcp', 'servers'], urlKeys: ['url'], requiredType: 'streamable-http' },
     { file: 'clients/trae-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
     { file: 'clients/qoder-mcp.json', path: ['mcpServers'], urlKeys: ['url'] },
     { file: 'clients/qwen-settings.json', path: ['mcpServers'], urlKeys: ['httpUrl'] },
@@ -419,10 +422,10 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
     { file: 'clients/kimi-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
     { file: 'clients/comate-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
     { file: 'clients/windsurf-mcp.json', path: ['mcpServers'], urlKeys: ['serverUrl'] },
-    { file: 'clients/opencode.json', path: ['mcp', 'servers'], urlKeys: ['url'], requiredType: 'remote' },
+    { file: 'clients/opencode.json', path: ['mcp', 'servers'], urlKeys: ['url'], requiredType: 'remote', disallowedKeys: ['enabled'] },
     { file: 'clients/cline-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamableHttp' },
     { file: 'clients/roo-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'streamable-http' },
-    { file: 'clients/openclaw-mcp.json', path: ['mcp', 'servers'], urlKeys: ['url'] },
+    { file: 'clients/openclaw-mcp.json', path: ['mcp', 'servers'], urlKeys: ['url'], requiredTransport: 'streamable-http' },
     { file: 'clients/zed-settings.json', path: ['context_servers'], urlKeys: ['url'] },
     { file: 'clients/jetbrains-mcp.json', path: ['mcpServers'], urlKeys: ['url'], requiredType: 'http' },
   ];
@@ -437,6 +440,21 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
     let mapObj = obj;
     for (const seg of chk.path) mapObj = mapObj && mapObj[seg];
     validateMcpServerMap(mapObj, chk.file, scope, chk.urlKeys, chk.requiredType || null);
+    if (mapObj && typeof mapObj === 'object') {
+      for (const [srvName, cfg] of Object.entries(mapObj)) {
+        if (!cfg || typeof cfg !== 'object') continue;
+        if (chk.requiredTransport && cfg.transport !== chk.requiredTransport) {
+          fail(scope, `${chk.file}: server "${srvName}" must set transport="${chk.requiredTransport}" (got "${cfg.transport}")`);
+        }
+        if (Array.isArray(chk.disallowedKeys)) {
+          for (const badKey of chk.disallowedKeys) {
+            if (Object.prototype.hasOwnProperty.call(cfg, badKey)) {
+              fail(scope, `${chk.file}: server "${srvName}" contains disallowed/deprecated key "${badKey}"`);
+            }
+          }
+        }
+      }
+    }
   }
 
   const codexSnippetPath = path.join(pluginDir, 'clients', 'codex-config.toml');
@@ -472,6 +490,9 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
   if (rulesRequiresConfirmationToken && powerText && !powerText.includes('confirmationToken')) {
     fail(scope, `POWER.md is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
   }
+  if (powerText && !powerText.includes('owner')) {
+    fail(scope, `POWER.md is out of sync with rules/AGENTS.md (missing 3-tier owner/admin/editor RBAC rule)`);
+  }
 
   const cursorRulesDir = path.join(pluginDir, '.cursor', 'rules');
   if (fs.existsSync(cursorRulesDir)) {
@@ -484,6 +505,9 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
       }
       if (rulesRequiresConfirmationToken && !mdcText.includes('confirmationToken')) {
         fail(scope, `.cursor/rules/${file} is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
+      }
+      if (!mdcText.includes('owner')) {
+        fail(scope, `.cursor/rules/${file} is out of sync with rules/AGENTS.md (missing 3-tier RBAC rule)`);
       }
     }
   }
@@ -500,6 +524,9 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
       if (rulesRequiresConfirmationToken && !wsText.includes('confirmationToken')) {
         fail(scope, `.windsurf/rules/${file} is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
       }
+      if (!wsText.includes('owner')) {
+        fail(scope, `.windsurf/rules/${file} is out of sync with rules/AGENTS.md (missing 3-tier RBAC rule)`);
+      }
     }
   }
 
@@ -508,6 +535,9 @@ function validatePlugin(pluginDirName, rootPkgVersion) {
     const zText = fs.readFileSync(zcodeRulePath, 'utf8');
     if (rulesRequiresConfirmationToken && !zText.includes('confirmationToken')) {
       fail(scope, `.zcode/rules.md is out of sync with rules/AGENTS.md (missing confirmationToken guardrail)`);
+    }
+    if (!zText.includes('owner')) {
+      fail(scope, `.zcode/rules.md is out of sync with rules/AGENTS.md (missing 3-tier RBAC rule)`);
     }
   }
 

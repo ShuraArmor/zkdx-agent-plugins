@@ -1,4 +1,5 @@
 {
+  "id": "zkdx-docs-studio",
   "name": "zkdx-docs-studio",
   "version": "2.0.0-beta.6",
   "description": "[Beta] Chaos & Order (沌序科技) Docs Studio remote MCP and authoring skill for OpenClaw.",
@@ -8,6 +9,11 @@
   "skills": [
     "./skills/docs-studio-authoring"
   ],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
   "mcpServers": {
     "zkdx-docs-studio": {
       "transport": "streamable-http",

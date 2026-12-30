@@ -25,7 +25,7 @@
 
 | 平台 | 出品方 | 适配文件 | 安装参数 |
 | --- | --- | --- | --- |
-| **ZCode** | 智谱 AI | `.zcode-plugin/plugin.json`、`.mcp.json`、`.zcode/rules.md` | `-Target zcode` |
+| **ZCode** | 智谱 AI | `.zcode-plugin/plugin.json`、`.mcp.json`、`~/.zcode/cli/config.json`（`mcp.servers`） | `zcode plugins marketplace add ShuraArmor/zkdx-agent-plugins && zcode plugins install zkdx-docs-studio@zkdx-agent-plugins` 或 `-Target zcode` |
 | **Trae** | 字节跳动 | `.trae/mcp.json`、`.trae/rules/`、`.trae/skills/` | `-Target trae` |
 | **Qoder**（原通义灵码） | 阿里云 | `.qoder-plugin/plugin.json`、`.qoder/rules/`、`.qoder/skills/` | `-Target qoder` |
 | **Qwen Code CLI** | 阿里开源 | `qwen-extension.json`、`~/.qwen/settings.json`、`.qwen/skills/` | `-Target qwen` |
@@ -78,16 +78,22 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity
 ./scripts/install.sh --target opencode --uninstall
 ```
 
-### 通过插件市场直接安装（Claude Code / Codex）
+### 从 GitHub 自建市场直接安装（Claude Code / Codex / ZCode）
+
+以下三款工具均支持直接把本 GitHub 仓库当作自建插件市场拉取，无需上架官方应用商店：
 
 ```bash
-# Claude Code (2.1+)
+# Claude Code (2.1+) — 终端单行安装（自动添加本仓库市场并安装）
 claude plugin install zkdx-docs-studio --marketplace ShuraArmor/zkdx-agent-plugins
 
 # OpenAI Codex (0.157+)
 codex plugin marketplace add ShuraArmor/zkdx-agent-plugins
 codex plugin add zkdx-docs-studio@zkdx-agent-plugins
 codex mcp login zkdx-docs-studio
+
+# 智谱 ZCode (0.18+)
+zcode plugins marketplace add ShuraArmor/zkdx-agent-plugins
+zcode plugins install zkdx-docs-studio@zkdx-agent-plugins
 ```
 
 ## 仓库目录
@@ -124,6 +130,7 @@ zkdx-agent-plugins/
 │       └── README.md
 ├── scripts/
 │   ├── validate-plugins.mjs              # 清单格式、版本一致性和密钥泄露检查脚本
+│   ├── test-install.mjs                  # 跨平台沙箱安装/卸载集成测试脚本
 │   ├── install.ps1                       # Windows 安装/卸载脚本
 │   └── install.sh                        # macOS / Linux 安装/卸载脚本
 └── docs/platform-adapters.md             # 平台清单对照与适配说明
@@ -132,13 +139,15 @@ zkdx-agent-plugins/
 ## 本地校验
 
 ```bash
-# 运行仓库校验脚本（仅依赖 Node.js）
+# 运行仓库校验脚本与沙箱安装/卸载测试（仅依赖 Node.js）
 npm test
+npm run test:install
 
 # 若本机已安装对应 CLI，可补充运行严格校验
 claude plugin validate --strict .
 claude plugin validate --strict ./plugins/zkdx-docs-studio
 agy plugin validate --strict "$HOME/.gemini/config/plugins/zkdx-docs-studio"
+zcode plugins validate .
 ```
 
 各平台配置字段差异和鉴权说明见 [docs/platform-adapters.md](./docs/platform-adapters.md)。

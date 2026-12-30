@@ -1,5 +1,4 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "zkdx-agent-plugins",
   "owner": {
     "name": "Chaos & Order (沌序科技)",

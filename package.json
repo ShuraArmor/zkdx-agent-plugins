@@ -13,6 +13,7 @@
   "scripts": {
     "validate": "node scripts/validate-plugins.mjs",
     "test": "node scripts/validate-plugins.mjs",
+    "test:install": "node scripts/test-install.mjs",
     "install:antigravity": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity",
     "uninstall:antigravity": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target antigravity -Uninstall",
     "install:claude": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Target claude",

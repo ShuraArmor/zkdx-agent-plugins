@@ -1,5 +1,4 @@
 {
-  "$schema": "https://cursor.com/schemas/cursor-plugin/plugin.json",
   "name": "zkdx-docs-studio",
   "displayName": "沌序科技 Docs Studio (Beta)",
   "version": "2.0.0-beta.6",

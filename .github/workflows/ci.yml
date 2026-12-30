@@ -25,3 +25,9 @@ jobs:
 
       - name: Validate all plugin manifests, rules, skills, and icons
         run: npm test
+
+      - name: Syntax-check install.sh
+        run: bash -n scripts/install.sh
+
+      - name: Sandbox test install & uninstall across all platforms
+        run: npm run test:install

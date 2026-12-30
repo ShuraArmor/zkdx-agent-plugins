@@ -2,6 +2,7 @@
   "mcp": {
     "servers": {
       "zkdx-docs-studio": {
+        "transport": "streamable-http",
         "url": "https://developers.sys-forge.com/studio/api/mcp"
       }
     }
